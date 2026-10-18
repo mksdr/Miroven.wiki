@@ -1,0 +1,87 @@
+# Cryptographic format
+
+**English** · [한국어](Cryptographic-Format.ko)
+
+Compatibility reference for client v1.0.0. This describes the write format and byte-level contracts; it is not an independent security audit or proof of security. Preserve this version's contracts when documenting later formats.
+
+## Versions
+
+| Object | Identifier/version |
+| --- | --- |
+| IndexedDB | `private-journal`, version `4` |
+| Local entry crypto | `3` |
+| Sync envelope crypto | `1` |
+| Recovery format | `base32-hkdf-sha256-v1` |
+| Backup | `miroven-encrypted-backup`, version `1` |
+| Recent-search crypto | `1`, device-only AES-256-GCM |
+
+Stores: `entries`, `device-keys`, `vault-envelopes`, `sync-outbox`, `sync-meta`, `remote-stage`. Names and versions are fixed by compatibility tests. Product version 1.0.0 does not change these identifiers.
+
+## Keys and recovery
+
+A 25-byte CSPRNG recovery secret derives a recovery wrapping key through HKDF-SHA-256 with a random 16-byte salt. This wraps the 32-byte vault key. The vault key wraps per-entry/per-sync-object data keys, encrypts recent searches, and optionally has a device PIN envelope.
+
+Web Crypto keys are generated/imported as extractable for PIN wrapping. While unlocked the vault key exists as a CryptoKey at IndexedDB `device-keys/primary`; locking removes it and retains the PIN envelope. PIN locking cannot protect a compromised browser/device.
+
+| Recovery field | Contract |
+| --- | --- |
+| Secret | 25 random bytes, 200 bits |
+| Alphabet | `ABCDEFGHJKLMNPQRSTUVWXYZ23456789` |
+| Code | 40 Base32 characters plus the first 2 Base32 characters of the SHA-256 digest |
+| Display | Eight groups of 5 characters, followed by the 2-character checksum |
+| HKDF | SHA-256, random 16-byte salt |
+| HKDF info | `private-journal:recovery-wrap-key:v1` |
+| Envelope | AES-256-GCM, random 12-byte nonce |
+| AAD | `private-journal:vault-key-envelope:v1` |
+| Plain payload | 32-byte vault key |
+| Wrapped payload | 48 bytes including the GCM tag |
+
+The two-character checksum detects typing errors; it is not a password hash or attack defense.
+
+## Local entry crypto v3
+
+Each entry JSON contains text, `createdAt`, photo data URLs, dimensions, and MIME types. New entries use `attachmentVersion: 2` and ordered `images` with unique image `id`s, up to four images. Read legacy `image` as a single photo without a bulk rewrite.
+
+1. Generate a random 32-byte entry data key.
+2. Encrypt JSON using AES-256-GCM, random 12-byte IV, AAD `private-journal:entry:{entry_id}:v3`.
+3. Wrap the raw data key using the vault key, AES-256-GCM, random 12-byte nonce, AAD `private-journal:data-key:{entry_id}:v3`.
+4. Zero the raw key buffer after use.
+
+v1/v2 records have read compatibility paths; new writes use v3. Backup export rejects remaining non-v3 records.
+
+Remote content carries each photo's `blobId` and metadata. Photos use separate encrypted envelopes. New sync operations use `attachment_version: 2` and `blob_ids`; legacy single-photo payloads and old Outbox `blob` fields remain readable. Backup v1 preserves optional `blobs` and `attachmentVersion`, validating all files before import. Multi-photo support does not change AAD or crypto versions.
+
+## Sync envelope v1
+
+Each entry and blob gets a fresh random 32-byte data key. Content and wrapped-key nonces are independently random 12-byte values. Both use AES-256-GCM.
+
+```text
+Content AAD: private-journal:sync:{entry|blob}:{id}:r{revision}:v1
+Data-key AAD: private-journal:sync:{entry|blob}:data-key:{id}:v1
+```
+
+The server stores ciphertext, nonces, wrapped keys, revisions, IDs, and operational metadata. E2EE does not hide identifiers, revisions, sizes, or receipt times.
+
+## PIN envelope
+
+PINs contain 4–8 digits; prefer at least 6 digits. New envelopes use PBKDF2-SHA-256 with 300,000 iterations and a random 16-byte salt. Legacy envelopes without a stored iteration count use 100,000. Wrapping uses AES-256-GCM with a random 12-byte IV. After five failures, UI backoff uses 30/60/120/300 seconds.
+
+PINs are a convenience lock, not a strong defense against offline attacks on copied browser storage. Four, six, and eight digits provide about 13.3, 19.9, and 26.6 bits respectively. Store the high-entropy recovery code separately.
+
+## Backup v1
+
+Filename: `miroven-YYYY-MM-DD.miroven-backup.json`. Maximum: 100 MiB. Only `miroven-encrypted-backup` is accepted. Contents include the vault key envelope, v3 local encrypted entries, serialized sync Outbox (possibly photo envelopes), cursor, and sync state. The recovery code is never included.
+
+The outer JSON is not encrypted as a whole: format, export time, IDs, revisions, sync state, and ciphertext sizes can be visible. Text, photos, data keys, and the vault key remain encrypted/wrapped.
+
+Import limits entry and Outbox counts to 100,000 each, validates field types, buffer lengths, and positive revisions, and uses the recovery code to decrypt/validate every envelope and record. It refuses to overwrite a nonempty local vault. Export records the API cursor as numeric zero; restore obtains a fresh API/account binding and reconciles a full snapshot rather than reusing a signed server cursor.
+
+## Recent searches v1
+
+Up to ten search strings remain on-device, excluded from backup, sync, and diagnostics. Encode the array as UTF-8 JSON and encrypt with the vault key, AES-256-GCM, random 12-byte IV, AAD `private-journal:recent-searches:v1`. Store at `device-keys/recent-searches`. Legacy plaintext localStorage `miroven:recent_searches` is encrypted and immediately removed on first read.
+
+## Compatibility changes
+
+Changing AAD, database/store names, or format versions requires a new version, migration, and compatibility tests. Do not silently redefine old versions. Add independent review and old-format fixture tests before changing crypto formats. IndexedDB v4 adds `remote-stage` for atomic snapshot reconciliation while preserving ciphertext and AAD.
+
+See [backup and recovery](Backup-and-Restore), [security](Security-Model), and [test fixtures](https://github.com/mksdr/Miroven/blob/HEAD/web/tests/fixtures/README.md).

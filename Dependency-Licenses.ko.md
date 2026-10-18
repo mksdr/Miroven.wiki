@@ -1,0 +1,88 @@
+# 내부 라이선스 검증
+
+[English](Dependency-Licenses) · **한국어**
+
+Miroven 클라이언트 v1.0.0 기준입니다.
+
+
+`web/`에서 `npm run check:licenses`를 실행합니다. CI의 `verify:full`에서도 실행하며,
+GitHub Actions 경고와 `license-verification` 아티팩트에 결과가 남습니다.
+실행 시 외부 네트워크를 사용하지 않습니다. `/notice`에 검증 경고를 노출하지 않습니다.
+
+## 결과 읽기
+
+- `pass`: 등록된 AGPL-3.0-only 호환 규칙 또는 버전별 수동 검토에 해당합니다.
+- `incompatible`: AGPLv3 코드에 결합하는 경우 비호환으로 등록된 라이선스입니다.
+- `review`: 정보 누락, 조건부 라이선스, 예외 조항, 검토 버전 변경, 플랫폼별 원문 미확인 등의 검토가 필요합니다.
+
+경고는 빌드·CI를 차단하지 않으며 종료 코드 0을 반환합니다. 검사 자체의 실패(필수 패키지 누락,
+설치 버전 불일치, 잠금 파일 불일치, 잘못된 검토 설정, 읽기·보고서 기록 오류)는 실패로 처리합니다.
+`license-reports/report.json`의 `completed`를 확인해야 합니다. 브라우저 테스트가 정리하는
+`test-results/`와 별도로 보관합니다. 이전 보고서를 정상 결과로
+오인하지 않도록 검사 실패 시 `completed: false`로 덮어씁니다.
+
+보고서에는 패키지명, 버전, 설치 경로, 대표 의존 경로, 설치 여부, 범위, 원문 파일 경로,
+선택한 라이선스 분기, 판단 이유, 조치 및 근거 링크가 포함됩니다.
+의존 경로는 여러 경로 중 하나이며 모든 유입 경로를 나열하지 않습니다.
+
+## 범위와 판단
+
+기준은 `web/package.json`의 `AGPL-3.0-only`입니다. 기준 라이선스가 바뀌면 규칙을 먼저
+갱신해야 합니다. `package-lock.json`의 모든 패키지를 검사하며, 설치본의 버전·라이선스를 대조합니다.
+설치되지 않은 선택적 의존성도 잠금 파일의 라이선스로 검사하지만 원문 미확인 경고를 남깁니다.
+개발 전용 여부는 잠금 파일의 `dev` 분류를 사용합니다. 개발 도구의 비호환 규칙은
+실제 배포 코드 포함 여부를 확인하도록 `review`로 낮춥니다. `runtime`은 배포 포함 가능성을
+보수적으로 분류한 것이며 실제 번들 분석 결과가 아닙니다.
+
+`OR`는 호환되는 분기를 우선 선택하고, `AND`는 모든 조건을 검사합니다. 괄호와 연산자
+우선순위를 처리합니다. `WITH`, 알 수 없는 식별자와 잘못된 표현식은 검토 대상으로 남깁니다.
+LGPL, MPL, GPL의 결합·재라이선스 조건과 CC-BY 등의 추가 의무는 개별 검토 대상입니다.
+`pass`도 고지·소스 제공 등 라이선스 의무를 모두 충족했다는 인증은 아닙니다.
+
+규칙은 `web/scripts/license-policy.mjs`에 있습니다. 주요 근거:
+
+- [GNU 호환성 설명](https://www.gnu.org/licenses/license-compatibility.en.html)
+- [GNU 라이선스별 설명](https://www.gnu.org/licenses/license-list.html)
+- [Blue Oak GPL 호환성 설명](https://blueoakcouncil.org/license-faq)
+
+## 내장 라이브러리
+
+Next.js `dist/compiled`의 라이선스 파일을 각각 독립 항목으로 검사합니다. 같은 디렉터리의
+`package.json`에 식별자가 없으면 원문을 자동 추정하지 않고 `review`로 처리합니다.
+상위 Next.js 버전을 항목 버전에 포함하므로 업데이트 시 수동 검토를 다시 해야 합니다.
+복수 라이선스가 합쳐진 원문은 메타데이터만으로 모든 조건을 확정할 수 없습니다.
+
+HEIC/WebP 코덱은 `web/scripts/bundled-licenses.json`에 상위 패키지의 검토 버전과 함께
+등록합니다. libheif·libde265의 소스 헤더도 확인하며, 상위 버전 또는 헤더가 달라지면 경고합니다.
+알려진 내장 경로와 명시적 코덱 목록을 검사하므로, 새로운 패키지를 도입할 때 내장 코드·WASM·자산의
+별도 라이선스가 있는지 확인해 목록을 확장해야 합니다. 모든 바이너리의 출처를 자동 탐지하지는 않습니다.
+
+공개 고지는 같은 수집기를 사용합니다. 의존성 및 내장 코덱 변경 후 `npm run notices:generate`로
+갱신합니다. 원문 파일을 배포하지 않는 패키지는 메타데이터를 검사하며 저작권 원문을 만들어내지 않습니다.
+
+## 수동 검토 기록
+
+`web/scripts/license-reviews.json`은 처음에는 빈 배열입니다. 실제 원문과 사용 방식을 검토한 뒤
+아래 형태로 기록합니다. 단순히 경고 수를 줄이기 위한 포괄적 예외는 추가하지 않습니다.
+
+```json
+{
+  "name": "example",
+  "location": "node_modules/example",
+  "version": "1.0.0",
+  "license": "LicenseRef-Custom",
+  "status": "pass",
+  "reason": "이 버전의 원문과 프로젝트에서의 사용 방식을 검토한 구체적 이유",
+  "source": "https://example.org/tag/1.0.0/LICENSE",
+  "reviewedBy": "검토자",
+  "reviewedAt": "2026-10-18"
+}
+```
+
+라이선스 식별자가 없는 항목은 `license`를 빈 문자열로 기록하고 원문 근거를 제시합니다.
+패키지명과 설치 경로가 일치하는 기록만 적용하며 버전·라이선스가 바뀌면 다시 경고합니다.
+메타데이터 충돌, 내장 코덱 버전 변경, 미설치 원문 미확인 경고는 수동 통과 기록으로 숨기지 않습니다.
+패키지가 제거되면 해당 검토 기록도 정리합니다.
+
+규칙을 바꾼 뒤 `npx vitest run tests/license-check.test.ts`, `npm run check:licenses`와
+`npm run verify:fast`를 실행하고 실제 보고서를 확인합니다.

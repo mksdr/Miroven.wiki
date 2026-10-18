@@ -1,0 +1,35 @@
+# Account and sync
+
+**English** · [한국어](Account-and-Sync.ko)
+
+Client v1.0.0 uses the configured Miroven-API for remote features. With no API configured, it works locally without sign-in. The server must support account deletion and multi-photo attachments; apply migrations through `0004_attachments` before deploying this client.
+
+## Authentication and usage
+
+Request a six-digit code in Account and use the emailed code to sign in. Sessions use HttpOnly cookies, not a browser-JavaScript login token. The server derives ownership from the session and checks the account hint on requests.
+
+Encrypt entries/photos before transfer; do not transmit plaintext content, PINs, or recovery codes. Email authentication does not unlock the vault: another device needs the recovery code. The server still sees email, access/change times, and ciphertext sizes.
+
+Account usage includes reserved uploads and retained photo versions. Entry counts include deletion markers. File, total storage, and entry limits come from the server, independently of browser storage. Usage refreshes when Account opens and sync state changes.
+
+Sign out on this device revokes the current session; sign out everywhere revokes all sessions. Neither removes local entries. Other tabs recheck through authentication notifications or focus, while other devices discover revocation on their next API request.
+
+## Account deletion
+
+1. Export an [encrypted backup](Backup-and-Restore) if needed.
+2. Choose account/data deletion while signed in and verify the target email address.
+3. Request a **new** deletion code. A consumed sign-in code cannot be reused; code requests have a 60-second resend interval.
+4. Enter the code and the confirmation phrase displayed in the UI. Wrong/expired codes preserve entries and allow retry.
+5. On server acceptance, all sessions are revoked immediately and the UI displays deletion progress. A worker removes database rows/files; if cleanup fails, access remains blocked and an operator can retry.
+
+Clear the current vault, pending entries, and PIN only if it is bound to this API/account. Preserve vaults bound elsewhere and unbound local entries. Other devices' local copies and exported backups need separate removal. Server backups default to at most seven days; confirm actual operator policy.
+
+Store the deletion-status receipt in this tab's sessionStorage, scoped by API URL. A reload can resume status checks; the receipt is sent only in a header, excluded from URLs/diagnostics, and grants no other API privileges. It expires 30 days after the request. Closing the tab or clearing storage may lose status access but does not stop server cleanup. Acknowledging completion removes the receipt.
+
+If connectivity prevents confirmation of server acceptance, do not automatically delete local records. Recheck sign-in/connectivity or ask the operator about the result. If local cleanup fails after acceptance, server cleanup continues; the UI offers local reset guidance.
+
+## Local reset and account changes
+
+While signed out, use local-vault reset and the displayed confirmation phrase. This deletes this origin's IndexedDB entries, photos, keys, PIN, and Outbox, leaving the server, other devices, and exported files intact. Same-origin tabs receive a reset notification and clear displayed entries.
+
+Before switching accounts, back up, sign out, then explicitly reset the local vault. API/account binding and server ownership checks prevent accidental upload under a changed cookie account. See [architecture](Architecture) and [security](Security-Model).
