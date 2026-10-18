@@ -22,6 +22,24 @@ docker compose -f compose.yaml -f compose.web.yaml up -d --build --wait
 
 앱은 `http://localhost:8080`입니다. 브라우저 통합 검증은 [클라이언트 개발](Client-Development.ko)을 따릅니다.
 
+## PostgreSQL: Compose와 호스트 임시 인스턴스
+
+`.env`를 구성하기 전에 DB 개발 방식을 선택합니다. 두 방식은 포트와 접속 자격 증명이 다릅니다.
+
+| 개발 방식 | PostgreSQL 주소 | 설정 |
+| --- | --- | --- |
+| Compose 개발 스택 | 호스트: `127.0.0.1:5432`, API/worker 컨테이너: `db:5432` | `.env.example`은 호스트 포트 `5432`를 사용합니다. Compose는 컨테이너의 DB URL을 `db:5432`로 덮어씁니다. |
+| 호스트 임시 PostgreSQL | `127.0.0.1:55432` | `scripts/bootstrap_local.py`가 임의로 생성한 자격 증명으로 `.env`와 `.runtime/pg-password`를 만듭니다. 기존 설정은 보존하며 PostgreSQL 자체를 시작하지는 않습니다. |
+
+임시 인스턴스 방식은 `.env`를 만들기 전에 `uv run python scripts/bootstrap_local.py`를 실행하고, 사용자 `miroven`과 `.runtime/pg-password`에 저장된 비밀번호로 `127.0.0.1:55432`에서 임시 PostgreSQL 인스턴스를 별도로 시작합니다. DB가 실행되면 다음을 실행합니다.
+
+```sh
+uv run python scripts/prepare_local_db.py
+uv run python scripts/test_local_postgres.py
+```
+
+`prepare_local_db.py`는 `miroven`과 `miroven_test` DB가 없으면 생성합니다. `test_local_postgres.py`는 같은 인스턴스의 `miroven_test`를 `TEST_DATABASE_URL`로 설정하여 pytest를 실행합니다. 두 도우미는 DB URL이 `127.0.0.1:55432`가 아니면 거부하므로, 포트 `5432`의 Compose DB에서는 그대로 사용할 수 없습니다. Compose나 다른 인스턴스에서는 전용 `_test` DB를 만들고 호스트·포트·자격 증명이 맞는 `TEST_DATABASE_URL`을 명시적으로 설정한 뒤 `uv run pytest -q`를 직접 실행합니다. 개발 방식을 전환할 때는 기존 `.env`의 DB URL과 자격 증명을 확인합니다. bootstrap은 기존 설정을 덮어쓰지 않습니다. 호스트에서 실행할 때 SMTP도 별도로 설정합니다.
+
 ## 검증과 생성 계약
 
 ```sh
