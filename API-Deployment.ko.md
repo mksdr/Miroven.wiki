@@ -13,7 +13,7 @@ Miroven-API **0.1.0** 기준입니다. 클라이언트 v1.0.0과 독립적으로
 | 구성 | Compose | env 예제 |
 | --- | --- | --- |
 | 동일 origin 웹·API | `compose.production.yaml` | `.env.production.example` |
-| API 전용 호스트, 웹은 별도 정적 호스팅 | `compose.truenas.yaml` | `.env.truenas.example` |
+| API 전용 호스트, 웹은 별도 정적 호스팅 | `compose.api.yaml` | `.env.api.example` |
 
 각 운영 Compose는 단독 파일이다. 원하는 예제를 `.env.production`으로 복사하고 난수
 DB 비밀번호·SECRET_KEY, SMTP, 고유 이미지 tag/digest를 설정한다. DB URL 비밀번호도 맞춘다.
@@ -31,13 +31,13 @@ DB 비밀번호·SECRET_KEY, SMTP, 고유 이미지 tag/digest를 설정한다. 
    TrueNAS 관리 UI와 충돌하면 서비스 IP·포트를 분리한다. DB와 blob은 함께 백업한다.
 3. DNS·외부 80/443을 Caddy로 연결한다. API/DB 포트는 직접 공개하지 않는다.
    예제는 Caddy 직접 TLS 구성이다. 별도 proxy/Tunnel 사용 시 ingress와 신뢰 proxy를 조정하고
-   위조 X-Forwarded-For가 IP 제한을 우회하지 않는지 검증한다. API 응답은 CDN에 캐시하지 않는다.
+   위조 X-Forwarded-For가 IP 제한을 우회하지 않는지 검증한다(TrueNAS 25.10 Custom App + Cloudflare Tunnel 구성은 `deploy/truenas/manage.py`와 `deploy/truenas/*.env.example`을 지원한다). API 응답은 CDN에 캐시하지 않는다.
 
 ```sh
 # API 전용 예시. 통합 배포는 -f 파일명을 compose.production.yaml로 변경한다.
-docker compose --env-file .env.production -f compose.truenas.yaml config --quiet
-docker compose --env-file .env.production -f compose.truenas.yaml up -d --wait --wait-timeout 180
-docker compose --env-file .env.production -f compose.truenas.yaml exec api python scripts/check_integrity.py
+docker compose --env-file .env.production -f compose.api.yaml config --quiet
+docker compose --env-file .env.production -f compose.api.yaml up -d --wait --wait-timeout 180
+docker compose --env-file .env.production -f compose.api.yaml exec api python scripts/check_integrity.py
 ```
 
 외부에는 `/api/*`만 전달하고 readiness는 내부에서 검사한다. 실제 env는 소유자만 읽도록 제한한다.

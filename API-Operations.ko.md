@@ -6,7 +6,7 @@ Miroven-API **0.1.0** 기준입니다. 클라이언트 v1.0.0과 독립적으로
 
 
 기본 저장소는 PostgreSQL + 로컬 blob 볼륨이다. 설치·환경 변수는 [배포](API-Deployment.ko)를 따른다.
-아래 명령의 `compose.production.yaml`은 API 전용 배포에서 `compose.truenas.yaml`로 대체한다.
+아래 명령의 `compose.production.yaml`은 API 전용 배포에서 `compose.api.yaml`로 대체한다.
 
 ## 계정 삭제 계약
 

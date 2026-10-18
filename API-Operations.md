@@ -2,7 +2,7 @@
 
 **English** · [한국어](API-Operations.ko)
 
-For Miroven-API 0.1.0. Default storage is PostgreSQL plus a local blob volume. Commands run from the API checkout with `.env.production` and `compose.production.yaml`; replace the Compose filename with `compose.truenas.yaml` for API-only deployment. See [deployment](API-Deployment).
+For Miroven-API 0.1.0. Default storage is PostgreSQL plus a local blob volume. Commands run from the API checkout with `.env.production` and `compose.production.yaml`; replace the Compose filename with `compose.api.yaml` for API-only deployment. See [deployment](API-Deployment).
 
 ## Account deletion contract
 

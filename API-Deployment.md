@@ -9,7 +9,7 @@ Miroven-API remains version 0.1.0; the client is v1.0.0. Configure domains, data
 | Layout | Standalone Compose | Example environment |
 | --- | --- | --- |
 | Same-origin client/API | `compose.production.yaml` | `.env.production.example` |
-| API-only host with separate static client | `compose.truenas.yaml` | `.env.truenas.example` |
+| API-only host with separate static client | `compose.api.yaml` | `.env.api.example` |
 
 Copy the selected example to `.env.production`. Set random DB password/SECRET_KEY, matching DB URL credentials, SMTP, and fixed image tags/digests. `MIROVEN_DOMAIN` is the Caddy host, `MIROVEN_PUBLIC_ORIGIN` the **app origin**, and `MIROVEN_API_ORIGIN` the **API origin**, defaulting to the app origin.
 
@@ -25,13 +25,13 @@ docker build -t miroven-web:1.0.0 --build-arg NEXT_PUBLIC_APP_URL=https://journa
 
 Set `MIROVEN_API_IMAGE` and `MIROVEN_WEB_IMAGE` to the images you actually built or their digests. The API examples still contain 0.1.0 defaults; explicitly select the 1.0.0 client image when using it. Example local tags do not imply a published registry image. Transfer images to the host as needed.
 
-Check persistent volumes, disk space, startup after reboot, and ports 80/443. On TrueNAS, separate the service IP/ports from its management UI if necessary. Back up DB and blobs together. Route public DNS/80/443 to Caddy; never expose DB/API ports directly. These examples use Caddy TLS. If adding a proxy/tunnel, configure ingress and trusted proxy scope and verify spoofed X-Forwarded-For cannot bypass limits. Do not cache API responses in a CDN.
+Check persistent volumes, disk space, startup after reboot, and ports 80/443. On TrueNAS, separate the service IP/ports from its management UI if necessary. Back up DB and blobs together. Route public DNS/80/443 to Caddy; never expose DB/API ports directly. These examples use Caddy TLS. If adding a proxy/tunnel, configure ingress and trusted proxy scope and verify spoofed X-Forwarded-For cannot bypass limits (for TrueNAS 25.10 Custom App + Cloudflare Tunnel, `deploy/truenas/manage.py` and `deploy/truenas/*.env.example` are provided). Do not cache API responses in a CDN.
 
 ```sh
 # For integrated deployment, use compose.production.yaml instead.
-docker compose --env-file .env.production -f compose.truenas.yaml config --quiet
-docker compose --env-file .env.production -f compose.truenas.yaml up -d --wait --wait-timeout 180
-docker compose --env-file .env.production -f compose.truenas.yaml exec api python scripts/check_integrity.py
+docker compose --env-file .env.production -f compose.api.yaml config --quiet
+docker compose --env-file .env.production -f compose.api.yaml up -d --wait --wait-timeout 180
+docker compose --env-file .env.production -f compose.api.yaml exec api python scripts/check_integrity.py
 ```
 
 Expose only `/api/*` and check readiness internally. Restrict live env-file access to the operator. Apply migration `0004_attachments` before the multi-photo client. See [operations](API-Operations) for deletion ledgers, paired backup/restore, and upgrade/rollback, and [sync protocol](API-Sync-Protocol) for S3 constraints.
