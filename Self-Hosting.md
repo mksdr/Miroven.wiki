@@ -2,7 +2,7 @@
 
 **English** · [한국어](Self-Hosting.ko)
 
-The v1.0.0 client exports static files. It can run without an API, behind a same-origin API proxy, or with a same-site HTTPS API subdomain. Server installation, database migrations, workers, storage, and server backups remain documented in the Miroven-API checkout; this page covers the client side.
+The v1.0.0 client exports static files. It can run without an API, behind a same-origin API proxy, or with a same-site HTTPS API subdomain. Server installation, database migrations, workers, storage, and backups are covered by [API deployment](API-Deployment) and [operations](API-Operations); this page covers the client side.
 
 ## Build configuration
 
@@ -32,4 +32,4 @@ Apply the generated CSP and security headers in `out/_headers` at the actual hos
 
 Changing origin does not move IndexedDB. Export an encrypted backup at the old address and restore into an empty vault at the new one; see [backup and recovery](Backup-and-Restore).
 
-For API production Compose files, installation, and paired DB/blob backups, consult `docs/DEPLOYMENT.md` and `docs/OPERATIONS.md` in the API checkout. Apply server migration `0004_attachments` before deploying this multi-photo client. API and website package versions are independent of the client version.
+For API production Compose files, installation, and paired DB/blob backups, consult [API Deployment](API-Deployment) and [API Operations](API-Operations) in the API checkout. Apply server migration `0004_attachments` before deploying this multi-photo client. API and website package versions are independent of the client version.

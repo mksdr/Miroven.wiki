@@ -31,7 +31,7 @@ docker compose -f compose.yaml -f compose.web.yaml up -d --build --wait
 
 앱 `http://localhost:8080`, 개발 메일함 `http://localhost:8025`. 기존 env는 덮어쓰지 않는다.
 종료는 같은 파일 조합의 `down`이며 `--volumes`는 사용하지 않는다.
-운영용 파일·이미지·백업·공식 도메인은 Miroven-API의 `docs/DEPLOYMENT.md`를 따른다.
+운영용 파일·이미지·백업·공식 도메인은 Miroven-API의 [API 배포](API-Deployment.ko)를 따른다.
 
 ## 검증
 

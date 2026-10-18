@@ -36,4 +36,4 @@ Docker는 Miroven 루트에서 빌드합니다. 아래 태그는 직접 만드�
 docker build -t miroven-client:1.0.0 --build-arg NEXT_PUBLIC_APP_URL=https://journal.example.com --build-arg NEXT_PUBLIC_MIROVEN_API_URL= --build-arg NEXT_PUBLIC_WEBSITE_URL=https://www.example.com .
 ```
 
-서버 설치·DB/worker·운영 백업은 Miroven-API의 `docs/DEPLOYMENT.md`, `docs/OPERATIONS.md`를 따릅니다. 다중 사진 클라이언트 배포 전에 서버 migration `0004_attachments`를 적용합니다. 로컬 통합 개발은 [개발 안내](Client-Development.ko)를 참고하세요.
+서버 설치·DB/worker·운영 백업은 Miroven-API의 [API 배포](API-Deployment.ko), [API 운영](API-Operations.ko)를 따릅니다. 다중 사진 클라이언트 배포 전에 서버 migration `0004_attachments`를 적용합니다. 로컬 통합 개발은 [개발 안내](Client-Development.ko)를 참고하세요.

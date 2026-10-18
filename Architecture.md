@@ -51,4 +51,4 @@ Full snapshots are staged in IndexedDB `remote-stage`. Only after every page val
 
 The Service Worker caches only the public shell/static assets, never sessions, API responses, or files. Decrypted caches stay in memory and are cleared on lock/logout. Account deletion requires a fresh code; its bearer receipt grants only deletion-status access. See [account and sync](Account-and-Sync), [backup](Backup-and-Restore), and [cryptographic format](Cryptographic-Format).
 
-API request/response types are defined by its OpenAPI contract and copied with `npm run api:generate`; check them with `npm run api:check`. Production server operations remain in the API checkout's operations documentation.
+API request/response types are defined by its OpenAPI contract and copied with `npm run api:generate`; check them with `npm run api:check`. Production server operations are documented in [API operations](API-Operations).

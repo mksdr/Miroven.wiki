@@ -73,4 +73,4 @@ Service Worker는 세션·API·파일 응답을 캐시하지 않습니다. 복�
 
 계정 화면은 서버 사용량과 현재/전체 세션 폐기를 지원합니다. 삭제는 `/account`에 새 이메일 코드와 CSRF·계정 검사를 거쳐 요청하고, 별도의 bearer 영수증으로 `/account/deletion`을 조회합니다. 접수 후 현재 탭 인증을 해제하고 해당 계정에 바인딩된 로컬 금고만 정리합니다. 영수증은 같은 API의 현재 탭에서 새로고침 후 복원하며 로그인·동기화 권한으로 사용하지 않습니다.
 
-현재 통합 Compose는 개발 구성입니다. 운영 설치·백업 복구·삭제 원장·업그레이드는 Miroven-API의 `docs/OPERATIONS.md`와 `compose.production.yaml`을 따릅니다. API 상세 계약과 DB 마이그레이션은 Miroven-API 문서가 기준이며 클라이언트 생성 타입은 `npm run api:generate`/`api:check`로 동기화합니다.
+현재 통합 Compose는 개발 구성입니다. 운영 설치·백업 복구·삭제 원장·업그레이드는 Miroven-API의 [API 운영](API-Operations.ko)와 `compose.production.yaml`을 따릅니다. API 상세 계약과 DB 마이그레이션은 Miroven-API 문서가 기준이며 클라이언트 생성 타입은 `npm run api:generate`/`api:check`로 동기화합니다.

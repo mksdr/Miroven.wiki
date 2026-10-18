@@ -14,3 +14,12 @@
 - [Backup and recovery](Backup-and-Restore) · [백업과 복구](Backup-and-Restore.ko)
 - [Entry quotes](Entry-Quotes) · [기록 인용](Entry-Quotes.ko)
 - [Profile document](Profile-Document) · [프로필 문서](Profile-Document.ko)
+
+## API
+
+- [API development](API-Development) · [API 개발](API-Development.ko)
+- [API deployment](API-Deployment) · [API 배포](API-Deployment.ko)
+- [Authentication and security](API-Authentication) · [인증·보안](API-Authentication.ko)
+- [Sync protocol](API-Sync-Protocol) · [동기화 계약](API-Sync-Protocol.ko)
+- [Operations and recovery](API-Operations) · [운영·복구](API-Operations.ko)
+- [Validation and launch checks](API-Validation) · [검증 범위·공개 전 점검](API-Validation.ko)
