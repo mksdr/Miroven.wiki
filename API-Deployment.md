@@ -36,6 +36,16 @@ docker compose --env-file .env.production -f compose.api.yaml exec api python sc
 
 Expose only `/api/*` and check readiness internally. Restrict live env-file access to the operator. Apply migration `0004_attachments` before the multi-photo client. See [operations](API-Operations) for deletion ledgers, paired backup/restore, and upgrade/rollback, and [sync protocol](API-Sync-Protocol) for S3 constraints.
 
+## TrueNAS installer credentials and CodeQL review
+
+`deploy/truenas/manage.py init` creates the dataset root and `secrets/` as root-owned mode `0700`. Generated `db.env` and `api.env` are root-owned mode `0600`; an interactively entered Cloudflare Tunnel token is stored in `secrets/tunnel-token`, owned by UID/GID `65532:65532`, mode `0400`. Secret files are created exclusively with restrictive permissions, then descriptor ownership and final permissions are set **before** any credential is written. Existing credentials are preserved. If metadata setup fails, no secret content is written; inspect the resulting empty file privately before retrying. The mode guarantees apply on the Linux/TrueNAS host, not Windows ACLs.
+
+Preflight rejects `REPLACE` placeholders. For origins, SMTP hosts, sender/username mailboxes and administrator email lists, it checks the parsed hostname against `example.com` and its subdomains, ignoring case and a trailing DNS dot. Unrelated domains such as `myexample.com` and occurrences in passwords, mailbox local parts or display names are allowed. This is template validation; the separate HTTPS-origin validation still applies.
+
+The CodeQL `py/clear-text-storage-sensitive-data` finding on tunnel-token provisioning describes intentional recoverable credential storage. Cloudflared's [`--token-file` interface](https://developers.cloudflare.com/tunnel/reference/run-parameters/#token-file) requires the original token; hashing or application-level encryption would break startup without a separate secret delivery mechanism. The Compose template mounts only this file read-only into cloudflared and passes its path, keeping the token out of command arguments and deployment JSON. The token is not printed by the installer.
+
+This is an intended-use / accepted-risk exception, **not encrypted storage or a false-positive claim**. After reviewing the deployment controls, a maintainer can dismiss this specific storage alert as **Won't fix** for this production provisioning path, with the following rationale: “cloudflared requires a recoverable token file; exclusive creation, permissions before writing, UID 65532/mode 0400, root-only parent directory, read-only container mount, and no installer output limit access. Host administrators and offline dataset/backup readers remain trusted.” Do not classify this production path as **Used in tests**, disable the query, or exclude the deployer globally. No alert is dismissed automatically by the code change; rerun CodeQL separately. Use encrypted datasets/backups if protection against offline storage access is required.
+
 ## Static client
 
 Build in `Miroven/web/` with:

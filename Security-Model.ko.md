@@ -11,7 +11,7 @@ Miroven 클라이언트 v1.1.0의 신뢰 경계입니다. 취약점은 저장소
 - HttpOnly 세션과 Origin·CSRF 검사를 사용합니다. 운영 HTTPS에서는 Secure 쿠키가 필수이며 개발 HTTP는 예외입니다.
 - 서버는 세션에서 소유자를 결정합니다. 요청 계정 힌트가 실제 계정과 다르면 거절합니다.
 - API·계정 바인딩으로 기존 로컬 금고가 다른 계정에 조용히 업로드되는 것을 차단합니다.
-- CSP connect-src는 self와 설정한 API origin이며 inline script hash를 빌드에서 생성합니다. nginx는 생성 헤더를 실제 응답에 적용합니다.
+- CSP connect-src는 self와 설정한 API origin을 허용합니다. 빌드는 HTML 파서로 브라우저가 정규화한 인라인 script/style 텍스트의 해시를 생성하며 비활성 template 내용은 제외합니다. 호스팅 헤더 제한을 맞춰야 할 때는 파서의 소스 위치를 사용해 속성 없는 일반 HTML script를 외부 파일로 추출합니다. nginx는 생성 헤더를 실제 응답에 적용합니다.
 - Service Worker는 공개 앱 셸·정적 파일만 캐시하며 세션·API·파일 응답은 캐시하지 않습니다.
 - snapshot은 모든 페이지 검증 후 원자적으로 반영합니다. 실패 시 기존 기록·Outbox를 유지합니다.
 - 계정 삭제는 새 이메일 코드·CSRF·현재 계정 검사 후 접수하며 즉시 모든 세션을 폐기합니다. 잘못된 확인 코드는 세션이나 로컬 기록을 지우지 않습니다.

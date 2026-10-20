@@ -44,6 +44,35 @@ docker compose --env-file .env.production -f compose.api.yaml exec api python sc
 백업·삭제 원장·복원·업그레이드는 [운영 절차](API-Operations.ko)를 따른다.
 S3는 `.env.example`과 [저장소 계약](API-Sync-Protocol.ko)의 권한·검증 범위를 먼저 확인한다.
 
+## TrueNAS 설치 비밀값과 CodeQL 검토
+
+`deploy/truenas/manage.py init`은 dataset 루트와 `secrets/`를 root 소유, `0700`으로 만든다.
+생성한 `db.env`·`api.env`는 root 소유 `0600`이며, 대화형으로 입력한 Cloudflare Tunnel 토큰은
+`secrets/tunnel-token`에 UID/GID `65532:65532`, `0400`으로 저장한다. 비밀 파일은 생성 시점부터
+접근 권한을 제한하고 독점 생성하며, 인증정보를 쓰기 **전에** 파일 디스크립터의 소유권과 최종 권한을
+설정한다. 기존 인증정보는 보존한다. 메타데이터 설정 실패 시 비밀 내용을 쓰지 않으며, 남은 빈 파일은
+재시도 전에 비공개로 확인한다. 이 권한 보장은 Linux/TrueNAS 기준이며 Windows ACL 검증을 뜻하지 않는다.
+
+Preflight는 `REPLACE` placeholder를 거부한다. origin·SMTP 호스트·발신자/사용자 메일 주소·관리자
+이메일 목록은 실제 호스트를 파싱한 뒤 `example.com` 또는 그 하위 도메인인지 검사하며 대소문자와
+끝의 DNS 점을 정규화한다. `myexample.com` 같은 다른 도메인이나 비밀번호·메일 주소의 local part·표시 이름
+안에 나타나는 문자열은 허용한다. 이는 템플릿 검사이며 별도의 HTTPS origin 검사는 계속 적용한다.
+
+토큰 생성 경로의 CodeQL `py/clear-text-storage-sensitive-data` 지적은 의도된 복구 가능한 인증정보
+저장에 해당한다. Cloudflared의 [`--token-file` 인터페이스](https://developers.cloudflare.com/tunnel/reference/run-parameters/#token-file)는
+원래 토큰을 요구하므로 별도 비밀 전달 구조 없이 해시나 애플리케이션 암호화를 적용하면 시작할 수 없다.
+Compose 템플릿은 해당 파일만 cloudflared에 읽기 전용으로 마운트하고 경로를 전달하므로 토큰은 명령 인자나
+배포 JSON에 들어가지 않는다. 설치기는 토큰을 출력하지 않는다.
+
+이는 **암호화 저장이나 오탐 주장이 아닌 의도된 사용·잔여 위험 수용 예외**다. 배포 통제를 검토한 관리자는
+운영 토큰 생성 경로의 해당 경고만 **Won't fix**로 처리하며 다음 근거를 남길 수 있다.
+“cloudflared가 복구 가능한 토큰 파일을 요구한다. 독점 생성, 쓰기 전 권한 설정, UID 65532/0400,
+root 전용 상위 디렉터리, 컨테이너 읽기 전용 마운트, 설치기 출력 제외로 접근을 제한한다.
+호스트 관리자와 오프라인 dataset/백업을 읽을 수 있는 주체는 여전히 신뢰 대상이다.”
+실제 테스트 코드가 아닌 이 경로를 **Used in tests**로 처리하지 않는다. 쿼리를 끄거나 배포 스크립트 전체를
+검사에서 제외하지 않는다. 코드 변경은 경고를 자동 해제하지 않으며 CodeQL 재실행은 별도로 필요하다.
+오프라인 저장장치 접근에 대한 보호가 필요하면 dataset과 백업 암호화를 적용한다.
+
 ## 정적 앱 설정
 
 Miroven의 `web/`에서 아래 **공개 빌드 변수**를 설정하고 `npm run build`를 실행한다.

@@ -9,7 +9,7 @@ Security boundaries for the Miroven v1.1.0 client. Report vulnerabilities throug
 - Web Crypto encrypts entries/photos before IndexedDB storage and remote transfer. Only the recovery-code-wrapped vault key envelope goes to the server.
 - HttpOnly sessions and Origin/CSRF checks protect API requests. Production HTTPS requires Secure cookies; local development HTTP is an exception.
 - The server determines ownership from the session and rejects mismatched account hints. Client API/account binding prevents silently uploading an existing vault to another account.
-- CSP `connect-src` allows self and the configured API origin. The build creates inline-script hashes; nginx applies generated headers to responses.
+- CSP `connect-src` allows self and the configured API origin. The build uses an HTML parser to hash browser-normalized inline script/style text, excluding inert template content. When needed to fit hosting header limits, attribute-free classic HTML scripts are extracted using parser source locations. nginx applies generated headers to responses.
 - The Service Worker caches only public shell/static resources, not sessions, API responses, or files.
 - Snapshots are committed atomically after all pages validate. Failure preserves entries and the Outbox.
 - Account deletion requires a fresh email code, CSRF, and current-account checks, and immediately revokes all sessions on acceptance. Invalid codes do not delete local entries or revoke sessions.
