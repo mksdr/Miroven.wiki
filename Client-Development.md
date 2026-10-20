@@ -2,7 +2,7 @@
 
 **English** · [한국어](Client-Development.ko)
 
-Applies to the Miroven v1.0.0 client. Place the client in `Miroven/` and the API checkout beside it in `Miroven-API/`. Requires Node.js 22.13 or later and npm; the combined development stack also needs Docker Compose with a Linux engine.
+Applies to the Miroven v1.1.0 client. Place the client in `Miroven/` and the API checkout beside it in `Miroven-API/`. Requires Node.js 22.13 or later and npm; the combined development stack also needs Docker Compose with a Linux engine.
 
 ## Local development
 
@@ -60,5 +60,7 @@ npm run test:integration
 ```
 
 Playwright starts the static server. Stop the API stack with the same Compose files and `down`. Integration tests can leave synthetic accounts and ciphertext in the development database; Mailpit does not deliver external email.
+
+For the Free/Pro integration case, add a synthetic email to the dedicated development API's `MIROVEN_ADMIN_EMAILS` and set `MIROVEN_INTEGRATION_ADMIN_EMAIL` to that same address when running `test:integration`. This case signs in both member and administrator through Mailpit and verifies server-driven trial, cancellation, expiry and quota display. Without the administrator setting it is reported separately as skipped; the existing sync/deletion cases still run.
 
 Distinguish sandbox connection/file restrictions from application failures. If needed, point `TEMP` and `TMP` to the ignored `web/.local/tmp` for Vitest caches. Follow the repository's `web/AGENTS.md` when using coding agents.

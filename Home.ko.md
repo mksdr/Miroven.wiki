@@ -2,7 +2,7 @@
 
 [English](Home) · **한국어**
 
-[mksdr/Miroven](https://github.com/mksdr/Miroven)에 통합하는 기술 문서입니다. 문서는 클라이언트 **v1.0.0**과 API **0.1.0**을 다룹니다. 홈페이지의 버전은 별도입니다.
+[mksdr/Miroven](https://github.com/mksdr/Miroven)에 통합하는 기술 문서입니다. 문서는 클라이언트 **v1.1.0**과 API **0.1.0**을 다룹니다. 홈페이지의 버전은 별도입니다.
 
 ## 클라이언트 문서
 

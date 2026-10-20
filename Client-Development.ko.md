@@ -2,7 +2,7 @@
 
 [English](Client-Development) · **한국어**
 
-Miroven 클라이언트 v1.0.0 기준입니다.
+Miroven 클라이언트 v1.1.0 기준입니다.
 
 
 작업 폴더는 `Miroven/`, 웹은 `web/`, API는 형제 `Miroven-API/`에 둔다.
@@ -57,5 +57,6 @@ npm run test:integration
 
 Playwright가 정적 서버를 시작한다. 종료는 API 폴더의 동일 Compose 조합으로 `down`.
 통합 테스트는 개발 DB에 가짜 계정·암호문을 남길 수 있으며 외부 이메일은 발송하지 않는다.
+Free/Pro 통합 항목을 실행하려면 전용 개발 API의 `MIROVEN_ADMIN_EMAILS`에 합성 이메일을 추가하고, `test:integration` 실행 시 같은 주소를 `MIROVEN_INTEGRATION_ADMIN_EMAIL`로 지정한다. 이 항목은 Mailpit으로 회원·관리자에 로그인해 서버 기준 체험·해지·만료와 한도 표시를 검증한다. 관리자 설정이 없으면 이 항목만 별도로 스킵되며 기존 동기화·삭제 항목은 계속 실행한다.
 Windows 샌드박스의 연결·파일 생성 제약은 테스트 실패와 구분한다. Vitest 임시 캐시는
 필요하면 무시되는 `web/.local/tmp`에 `TEMP`·`TMP`를 지정한다.

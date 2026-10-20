@@ -2,7 +2,7 @@
 
 [English](Cryptographic-Format) · **한국어**
 
-Miroven 클라이언트 v1.0.0 기준입니다.
+Miroven 클라이언트 v1.1.0 기준입니다.
 
 
 상태: 현재 write format 및 호환 계약

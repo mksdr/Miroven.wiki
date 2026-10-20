@@ -2,7 +2,7 @@
 
 **English** · [한국어](API-Development.ko)
 
-Applies to Miroven-API **0.1.0**, independently of client v1.0.0. Paths/commands on this page are relative to the API checkout unless stated otherwise. Requires Python 3.12, PostgreSQL, SMTP, Node.js/npm for contract tooling, and Docker Compose with a Linux engine for container development.
+Applies to Miroven-API **0.1.0**, independently of client v1.1.0. Paths/commands on this page are relative to the API checkout unless stated otherwise. Requires Python 3.12, PostgreSQL, SMTP, Node.js/npm for contract tooling, and Docker Compose with a Linux engine for container development.
 
 ## Development stack
 

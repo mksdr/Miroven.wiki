@@ -2,7 +2,7 @@
 
 **English** · [한국어](Self-Hosting.ko)
 
-The v1.0.0 client exports static files. It can run without an API, behind a same-origin API proxy, or with a same-site HTTPS API subdomain. Server installation, database migrations, workers, storage, and backups are covered by [API deployment](API-Deployment) and [operations](API-Operations); this page covers the client side.
+The v1.1.0 client exports static files. It can run without an API, behind a same-origin API proxy, or with a same-site HTTPS API subdomain. Server installation, database migrations, workers, storage, and backups are covered by [API deployment](API-Deployment) and [operations](API-Operations); this page covers the client side.
 
 ## Build configuration
 
@@ -19,7 +19,7 @@ Set app and website URLs explicitly for your instance; omitted values use offici
 Example for a local-only Docker image, run from the Miroven root:
 
 ```sh
-docker build -t miroven-client:1.0.0 --build-arg NEXT_PUBLIC_APP_URL=https://journal.example.com --build-arg NEXT_PUBLIC_MIROVEN_API_URL= --build-arg NEXT_PUBLIC_WEBSITE_URL=https://www.example.com .
+docker build -t miroven-client:1.1.0 --build-arg NEXT_PUBLIC_APP_URL=https://journal.example.com --build-arg NEXT_PUBLIC_MIROVEN_API_URL= --build-arg NEXT_PUBLIC_WEBSITE_URL=https://www.example.com .
 ```
 
 The tag here is a local build example, not a published container image. For Pages, use root `web`, build command `npm run build`, and output `out`.

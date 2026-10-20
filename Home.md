@@ -2,7 +2,7 @@
 
 **English** · [한국어](Home.ko)
 
-Technical documentation for the Miroven project, centralized in [mksdr/Miroven](https://github.com/mksdr/Miroven). These pages cover client **v1.0.0** and API **0.1.0**; website versions are independent.
+Technical documentation for the Miroven project, centralized in [mksdr/Miroven](https://github.com/mksdr/Miroven). These pages cover client **v1.1.0** and API **0.1.0**; website versions are independent.
 
 ## Client documentation
 

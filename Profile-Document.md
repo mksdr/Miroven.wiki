@@ -2,13 +2,15 @@
 
 **English** · [한국어](Profile-Document.ko)
 
-Client v1.0.0 stores a private profile in the same encrypted vault as journal entries. Display ID is not a login identity or a unique public username.
+Client v1.1.0 stores a private profile in the same encrypted vault as journal entries. Display ID is not a login identity or a unique public username.
 
 ## Fields and editing
 
 Display name: 1–30 characters; Bio: 0–160; display ID: 3–20 ASCII letters, digits, or underscores, without uniqueness checks. Defaults are language-dependent Me/나 and `@private`; changing language does not rename a saved profile.
 
 Images accept PNG/JPEG/WebP up to 20 MB and resize proportionally to at most 100×100px without upscaling. Canvas re-encodes PNG and drops original metadata. Display is circular; resetting the image shows the name's first character.
+
+Profile edit buttons stay disabled and report a busy state while the current profile is loading. Composer readiness alone does not imply that the separate profile read has completed.
 
 Open the editor from the composer on mobile (up to 680px), the bottom of the short left bar on tablets (681–1180px), or the bottom-left profile area on desktop. Editing changes only the preview until save. Success refreshes author display in the sidebar, composer, journal, and search. Bio appears in the editor preview. Closing/canceling/Escape/backdrop asks before discarding changes. While saving, block close and duplicate input. Trap keyboard focus and restore it to the trigger when closed.
 

@@ -2,7 +2,9 @@
 
 **English** · [한국어](Entry-Quotes.ko)
 
-Client v1.0.0 stores a reference to one earlier entry per entry. Quoting attaches a card in the composer without discarding current text/photos. An entry may contain only a quote. Finish or cancel an existing edit first. Quoting from search clears filters and returns to the journal composer. Removing a quote does not modify its source.
+Client v1.1.0 stores a reference to one earlier entry per entry. Quoting attaches a card in the composer without discarding current text/photos. An entry may contain only a quote. Finish or cancel an existing edit first. Quoting from search clears filters and returns to the journal composer. Removing a quote does not modify its source.
+
+Saving a new entry clears the composer text and quote. Stored draft cleanup finishes before the saved entry appears in the feed; a cleanup failure is reported separately from a failed entry save. A delayed draft restore cannot repopulate text after the composer has been edited or reset. Failed entry saves preserve the text and quote for retry.
 
 ## Display and source changes
 

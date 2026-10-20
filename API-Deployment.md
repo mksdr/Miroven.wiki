@@ -2,7 +2,7 @@
 
 **English** · [한국어](API-Deployment.ko)
 
-Miroven-API remains version 0.1.0; the client is v1.0.0. Configure domains, database, SMTP, storage, and limits through environment/Compose settings. Never publish live environment files or secrets. Commands run from the API checkout unless stated otherwise.
+Miroven-API remains version 0.1.0; the client is v1.1.0. Configure domains, database, SMTP, storage, and limits through environment/Compose settings. Never publish live environment files or secrets. Commands run from the API checkout unless stated otherwise.
 
 ## Production configuration
 
@@ -20,10 +20,10 @@ Use same-origin or same-site HTTPS subdomains; unrelated sites cannot use this c
 Build the API image locally with `docker build -t miroven-api:0.1.0 .`. For integrated deployment, build the client in the sibling Miroven checkout with:
 
 ```sh
-docker build -t miroven-web:1.0.0 --build-arg NEXT_PUBLIC_APP_URL=https://journal.example.com --build-arg NEXT_PUBLIC_MIROVEN_API_URL=/api/v1 --build-arg NEXT_PUBLIC_WEBSITE_URL=https://www.example.com .
+docker build -t miroven-web:1.1.0 --build-arg NEXT_PUBLIC_APP_URL=https://journal.example.com --build-arg NEXT_PUBLIC_MIROVEN_API_URL=/api/v1 --build-arg NEXT_PUBLIC_WEBSITE_URL=https://www.example.com .
 ```
 
-Set `MIROVEN_API_IMAGE` and `MIROVEN_WEB_IMAGE` to the images you actually built or their digests. The API examples still contain 0.1.0 defaults; explicitly select the 1.0.0 client image when using it. Example local tags do not imply a published registry image. Transfer images to the host as needed.
+Set `MIROVEN_API_IMAGE` and `MIROVEN_WEB_IMAGE` to the images you actually built or their digests. The API examples still contain 0.1.0 defaults; explicitly select the 1.1.0 client image when using it. Example local tags do not imply a published registry image. Transfer images to the host as needed.
 
 Check persistent volumes, disk space, startup after reboot, and ports 80/443. On TrueNAS, separate the service IP/ports from its management UI if necessary. Back up DB and blobs together. Route public DNS/80/443 to Caddy; never expose DB/API ports directly. These examples use Caddy TLS. If adding a proxy/tunnel, configure ingress and trusted proxy scope and verify spoofed X-Forwarded-For cannot bypass limits (for TrueNAS 25.10 Custom App + Cloudflare Tunnel, `deploy/truenas/manage.py` and `deploy/truenas/*.env.example` are provided). Do not cache API responses in a CDN.
 

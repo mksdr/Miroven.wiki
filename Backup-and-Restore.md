@@ -2,7 +2,7 @@
 
 **English** · [한국어](Backup-and-Restore.ko)
 
-Keep the **encrypted backup file and that vault's recovery code** separately. Email sign-in alone cannot decrypt a vault, and browser storage does not guarantee permanent retention. Applies to client v1.0.0 and backup format v1.
+Keep the **encrypted backup file and that vault's recovery code** separately. Email sign-in alone cannot decrypt a vault, and browser storage does not guarantee permanent retention. Applies to client v1.1.0 and backup format v1.
 
 ## Export and import
 

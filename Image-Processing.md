@@ -2,13 +2,14 @@
 
 **English** · [한국어](Image-Processing.ko)
 
-Client v1.0.0 converts JPEG, PNG, WebP, HEIC, and HEIF to WebP on-device. It does not send originals to a conversion server. Inputs larger than 2 MiB are allowed, but the final WebP must be at most **2,000,000 bytes**.
+Client v1.1.0 converts JPEG, PNG, WebP, HEIC, and HEIF to WebP on-device. It does not send originals to a conversion server. Inputs larger than 2 MiB are allowed, but the final WebP must be at most **2,000,000 bytes**.
 
 ## Input and output rules
 
 - At most four photos per entry. A selection exceeding remaining slots is rejected without changing existing photos. Convert sequentially; report individual failures and keep successful/existing photos.
 - Add, remove, and replace photos individually. Replacement preserves order. While existing photos are loading or failed, saving is blocked. Canceling an edit does not alter stored photos.
 - Two photos use side-by-side layout; three use one large left photo and two right photos; four use a 2×2 grid. The viewer supports full images, previous/next, arrow keys, and Escape.
+- Opening the viewer prepares keyboard handling and focuses its close button before paint. Opening/closing restores focus without scrolling the timeline.
 - Draft restoration restores text; unsaved photo attachments trigger a navigation warning.
 - Input limits: 50 MiB, 50,000,000 pixels, and at most 32,768 pixels per side.
 - Preserve aspect ratio and reduce the long side to at most 1,000px; do not upscale. Low-resource mode starts at 800px.

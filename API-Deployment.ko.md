@@ -2,7 +2,7 @@
 
 [English](API-Deployment) · **한국어**
 
-Miroven-API **0.1.0** 기준입니다. 클라이언트 v1.0.0과 독립적으로 버전을 관리합니다.
+Miroven-API **0.1.0** 기준입니다. 클라이언트 v1.1.0과 독립적으로 버전을 관리합니다.
 
 
 소스 수정 없이 환경 변수·Compose 설정으로 도메인·DB·SMTP·저장소·한도를 바꿀 수 있다.
@@ -25,8 +25,8 @@ DB 비밀번호·SECRET_KEY, SMTP, 고유 이미지 tag/digest를 설정한다. 
 ## 서버 설치
 
 1. `docker build -t miroven-api:0.1.0 .`로 API 이미지를 준비하고 배포 호스트로 전달한다.
-   통합 구성은 형제 Miroven에서 `docker build -t miroven-web:1.0.0 --build-arg NEXT_PUBLIC_APP_URL=https://journal.example.com --build-arg NEXT_PUBLIC_MIROVEN_API_URL=/api/v1 --build-arg NEXT_PUBLIC_WEBSITE_URL=https://www.example.com .`로 웹 이미지를 만든다.
-   위 태그는 직접 만드는 이미지의 예시이며 공개 레지스트리 이미지를 뜻하지 않는다. API env 예제의 앱 태그는 0.1.0이므로 `MIROVEN_WEB_IMAGE`에 실제 빌드한 1.0.0 태그/digest를 명시한다. API 자체 버전은 0.1.0을 유지한다.
+   통합 구성은 형제 Miroven에서 `docker build -t miroven-web:1.1.0 --build-arg NEXT_PUBLIC_APP_URL=https://journal.example.com --build-arg NEXT_PUBLIC_MIROVEN_API_URL=/api/v1 --build-arg NEXT_PUBLIC_WEBSITE_URL=https://www.example.com .`로 웹 이미지를 만든다.
+   위 태그는 직접 만드는 이미지의 예시이며 공개 레지스트리 이미지를 뜻하지 않는다. API env 예제의 앱 태그는 0.1.0이므로 `MIROVEN_WEB_IMAGE`에 실제 빌드한 1.1.0 태그/digest를 명시한다. API 자체 버전은 0.1.0을 유지한다.
 2. NAS의 영속 volume 저장 풀·디스크 여유·재부팅 자동 시작과 80/443 점유를 확인한다.
    TrueNAS 관리 UI와 충돌하면 서비스 IP·포트를 분리한다. DB와 blob은 함께 백업한다.
 3. DNS·외부 80/443을 Caddy로 연결한다. API/DB 포트는 직접 공개하지 않는다.

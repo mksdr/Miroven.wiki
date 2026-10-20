@@ -2,7 +2,7 @@
 
 [English](Product-Principles) · **한국어**
 
-Miroven 클라이언트 v1.0.0 기준입니다.
+Miroven 클라이언트 v1.1.0 기준입니다.
 
 
 - 클라이언트와 서버는 공개 AGPL-3.0-only 코드입니다. 유료 가치는 동일 코드의 관리형 호스팅입니다.

@@ -2,7 +2,7 @@
 
 **English** · [한국어](Account-and-Sync.ko)
 
-Client v1.0.0 uses the configured Miroven-API for remote features. With no API configured, it works locally without sign-in. The server must support account deletion and multi-photo attachments; apply migrations through `0004_attachments` before deploying this client.
+Client v1.1.0 uses the configured Miroven-API for remote features. With no API configured, it works locally without sign-in. The server must support account deletion and multi-photo attachments; apply migrations through `0004_attachments` before deploying this client.
 
 ## Authentication and usage
 
@@ -11,6 +11,10 @@ Request a six-digit code in Account and use the emailed code to sign in. Session
 Encrypt entries/photos before transfer; do not transmit plaintext content, PINs, or recovery codes. Email authentication does not unlock the vault: another device needs the recovery code. The server still sees email, access/change times, and ciphertext sizes.
 
 Account usage includes reserved uploads and retained photo versions. Entry counts include deletion markers. File, total storage, and entry limits come from the server, independently of browser storage. Usage refreshes when Account opens and sync state changes.
+
+Account also displays the effective **Free** or **Pro** plan returned by `/account/usage`, the subscription status (active, trial, past due, canceled, or expired), and the current period end when provided. Scheduled cancellation shows when access ends and the plan changes to Free. The server determines entitlements; canceled Pro can remain available until its period ends, and past-due status alone does not imply a downgrade. Quotas always use the server response, including administrator overrides. Use **Refresh plan and usage** to check changes while Account stays open; failed requests offer a retry without changing local data. This display does not provide checkout or subscription management.
+
+Subscription support requires server migration `0005_subscriptions`. Older usage responses without subscription fields display Free with their returned limits; the existing local-only mode still has no account plan.
 
 Sign out on this device revokes the current session; sign out everywhere revokes all sessions. Neither removes local entries. Other tabs recheck through authentication notifications or focus, while other devices discover revocation on their next API request.
 
