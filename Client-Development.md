@@ -65,6 +65,24 @@ For the Free/Pro integration case, add a synthetic email to the dedicated develo
 
 Distinguish sandbox connection/file restrictions from application failures. If needed, point `TEMP` and `TMP` to the ignored `web/.local/tmp` for Vitest caches. Follow the repository's `web/AGENTS.md` when using coding agents.
 
+## GitHub Actions verification
+
+`.github/workflows/ci.yml` installs Chromium, Firefox, and WebKit for local browser checks, and Chromium for the combined API/sync checks. Before Playwright installs Linux dependencies, both jobs disable APT source files in `/etc/apt/sources.list.d/` that reference `packages.microsoft.com` on the disposable runner. These feeds are not required for the tested browsers; an unrelated Microsoft repository outage must not block Ubuntu dependency installation. APT signature verification and Playwright installation failures still fail the job.
+
+The integration job collects Docker logs on failure and tears down the stack only after API bootstrap succeeds and Compose startup is attempted, including partially failed startup. Failures before that point do not run Compose against missing environment files. The Playwright integration report is uploaded only when the test step fails.
+
+### Actions cache budget
+
+GitHub Free includes **10 GiB of Actions cache storage per repository**, separate from artifacts. Keep the repository's **Settings → Actions → General → Cache size eviction limit** at **10 GB** to stay within the included storage; a higher configured limit can incur charges. GitHub normally expires caches unused for seven days and evicts the least recently accessed entries when the repository limit is reached. The workflow does not change repository storage or billing settings. See [GitHub's cache limits](https://docs.github.com/en/actions/reference/workflows-and-actions/dependency-caching#usage-limits-and-eviction-policy).
+
+The CI policy limits cache growth:
+
+- Only a successful `verify` job on the default branch saves caches. PRs, other branches, and integration jobs restore without creating additional entries.
+- Both jobs share npm's `~/.npm/_cacache`, keyed by OS, architecture, Node major version, and lockfile. `npm ci --prefer-offline` still installs and verifies the locked dependencies on every run.
+- `verify` also caches only `web/.next/cache`, with keys covering the lockfile and build inputs. Changed sources can reuse an earlier cache with the same dependencies; exact hits are not uploaded again. Integration builds remain fresh apart from shared npm downloads.
+- Each upload is skipped if its uncompressed directory exceeds **512 MiB**. Repository-wide storage is bounded by GitHub's 10 GiB eviction setting, not this per-entry check. Cache service failures do not fail verification.
+- Playwright browsers, Docker layers, Python environments, `node_modules`, static exports, and environment files are not added to the Actions cache.
+
 ## GitHub security automation
 
 The client uses `.github/workflows/codeql.yml` for JavaScript/TypeScript and GitHub Actions analysis with the `security-extended` query suite. It runs on pull requests, pushes to `main`, weekly on Monday at 03:23 Asia/Seoul, and manual dispatch. Analysis does not install application dependencies or build the app.

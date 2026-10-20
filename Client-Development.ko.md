@@ -61,6 +61,24 @@ Free/Pro 통합 항목을 실행하려면 전용 개발 API의 `MIROVEN_ADMIN_EM
 Windows 샌드박스의 연결·파일 생성 제약은 테스트 실패와 구분한다. Vitest 임시 캐시는
 필요하면 무시되는 `web/.local/tmp`에 `TEMP`·`TMP`를 지정한다.
 
+## GitHub Actions 검증
+
+`.github/workflows/ci.yml`은 로컬 브라우저 검사에 Chromium·Firefox·WebKit을, API/동기화 통합 검사에 Chromium을 설치합니다. 두 작업은 Playwright의 Linux 의존성 설치 전에 일회용 러너의 `/etc/apt/sources.list.d/`에서 `packages.microsoft.com`을 참조하는 APT 소스 파일을 비활성화합니다. 해당 저장소는 검사 대상 브라우저에 필요하지 않으므로 Microsoft 저장소 장애가 Ubuntu 의존성 설치를 막지 않게 합니다. APT 서명 검증과 Playwright 설치 실패는 계속 작업 실패로 처리합니다.
+
+통합 작업은 API 부트스트랩이 성공하고 Compose 시작을 시도한 경우에만 실패 시 Docker 로그를 수집하고 스택을 종료합니다. 일부 서비스만 시작된 실패도 정리하며, 그 이전 실패에서는 환경 파일이 없는 상태로 Compose를 실행하지 않습니다. Playwright 통합 보고서는 테스트 단계가 실패했을 때만 업로드합니다.
+
+### Actions 캐시 용량
+
+GitHub Free는 아티팩트와 별도로 **저장소당 Actions 캐시 10GiB**를 제공합니다. 무료 제공량 내에서 사용하려면 저장소의 **Settings → Actions → General → Cache size eviction limit**을 **10 GB**로 유지합니다. 더 높은 한도를 설정하면 요금이 발생할 수 있습니다. GitHub는 기본적으로 7일간 사용하지 않은 캐시를 만료시키고, 저장소 한도에 도달하면 가장 오래 접근하지 않은 캐시부터 삭제합니다. 워크플로는 저장소의 용량·과금 설정을 변경하지 않습니다. [GitHub 캐시 한도](https://docs.github.com/en/actions/reference/workflows-and-actions/dependency-caching#usage-limits-and-eviction-policy)를 참고하세요.
+
+CI는 다음 정책으로 캐시 증가를 제한합니다.
+
+- 기본 브랜치에서 성공한 `verify` 작업만 캐시를 저장합니다. PR·다른 브랜치·통합 작업은 복원만 하므로 추가 항목을 만들지 않습니다.
+- 두 작업이 npm의 `~/.npm/_cacache`를 공유하며 OS·아키텍처·Node 주 버전·lockfile을 키에 반영합니다. `npm ci --prefer-offline`은 실행할 때마다 고정된 의존성을 설치·검증합니다.
+- `verify`는 `web/.next/cache`도 저장하며 lockfile과 빌드 입력을 키에 반영합니다. 소스가 바뀌면 동일 의존성의 이전 캐시를 재사용하고, 정확히 일치하는 캐시는 다시 업로드하지 않습니다. 통합 빌드는 공유 npm 다운로드 외에는 새로 수행합니다.
+- 압축 전 디렉터리가 **512MiB**를 초과하면 해당 업로드를 건너뜁니다. 저장소 전체 한도는 이 항목별 검사와 별개로 GitHub의 10GiB 자동 삭제 설정이 담당합니다. 캐시 서비스 오류는 검증 작업을 실패시키지 않습니다.
+- Playwright 브라우저·Docker 레이어·Python 환경·`node_modules`·정적 출력·환경 파일은 Actions 캐시에 추가하지 않습니다.
+
 ## GitHub 보안 자동화
 
 클라이언트의 `.github/workflows/codeql.yml`은 `security-extended` 쿼리로 JavaScript/TypeScript와 GitHub Actions를 검사합니다. PR, `main` push, 매주 월요일 03:23(Asia/Seoul), 수동 실행 시 동작하며 앱 의존성 설치나 빌드는 실행하지 않습니다.
