@@ -68,3 +68,15 @@ uv run python -m app.worker
 ```
 
 See [deployment](API-Deployment), [operations](API-Operations), and [validation boundaries](API-Validation). Keep API and client format versions distinct.
+
+## GitHub security automation
+
+`.github/workflows/codeql.yml` analyzes Python, JavaScript/TypeScript contract tooling, and GitHub Actions with `security-extended`. It runs on pull requests, pushes to `main`, weekly on Monday at 03:47 Asia/Seoul, and manual dispatch, without starting services or installing application dependencies.
+
+`.github/dependabot.yml` checks uv (`pyproject.toml`/`uv.lock`), npm contract tools, GitHub Actions, Dockerfile images, and Docker Compose images weekly on Monday at 09:00 Asia/Seoul. uv/npm/Actions minor and patch version updates are grouped per ecosystem; major updates remain separate. No automatic merge is configured.
+
+`.github/workflows/dependency-review.yml` fails pull requests introducing known vulnerabilities rated moderate or above across runtime, development, and unknown scopes. License allow/deny rules are not added by this workflow. GitHub's dependency graph does not directly parse `uv.lock`, so the workflow submits Python dependency snapshots for both the exact base and head commits before reviewing the PR. It also submits a current snapshot on `main` pushes and manual dispatch. npm and Actions use GitHub's native manifest analysis. See [supported dependency graph ecosystems](https://docs.github.com/en/code-security/reference/supply-chain-security/dependency-graph-supported-package-ecosystems).
+
+The API workflow uses `pull_request_target` so fork and Dependabot PR snapshots can be submitted with `contents: write`. The snapshot job downloads only `uv.lock` through GitHub's Contents API and runs the UvLock detector; it never checks out PR code, installs packages, or runs PR scripts. Keep this boundary when editing the workflow. The review job has only `contents: read`; no PAT or additional secret is needed. Snapshot submission errors or an empty detection fail the workflow. The detector downloads the upstream Component Detection binary at runtime, so network access is required.
+
+Merge the files into the default branch, enable dependency graph, Dependabot alerts and security updates in **Settings → Advanced Security** (or **Code security**), and use CodeQL advanced setup, disabling any existing default setup. The first `pull_request_target` run is available after the workflow exists on the base branch. Confirm snapshots and alerts under Security and inspect the first Actions runs. To enforce merge blocking, require `Dependency Review` and CodeQL analysis checks in the `main` branch ruleset after they have run; configure code scanning merge protection for blocking by alert severity. Successful CodeQL execution alone does not mean there are no findings. These repository settings are separate from the committed files.

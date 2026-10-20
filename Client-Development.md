@@ -64,3 +64,15 @@ Playwright starts the static server. Stop the API stack with the same Compose fi
 For the Free/Pro integration case, add a synthetic email to the dedicated development API's `MIROVEN_ADMIN_EMAILS` and set `MIROVEN_INTEGRATION_ADMIN_EMAIL` to that same address when running `test:integration`. This case signs in both member and administrator through Mailpit and verifies server-driven trial, cancellation, expiry and quota display. Without the administrator setting it is reported separately as skipped; the existing sync/deletion cases still run.
 
 Distinguish sandbox connection/file restrictions from application failures. If needed, point `TEMP` and `TMP` to the ignored `web/.local/tmp` for Vitest caches. Follow the repository's `web/AGENTS.md` when using coding agents.
+
+## GitHub security automation
+
+The client uses `.github/workflows/codeql.yml` for JavaScript/TypeScript and GitHub Actions analysis with the `security-extended` query suite. It runs on pull requests, pushes to `main`, weekly on Monday at 03:23 Asia/Seoul, and manual dispatch. Analysis does not install application dependencies or build the app.
+
+`.github/dependabot.yml` checks npm in `/web`, GitHub Actions, and root Dockerfile images weekly on Monday at 09:00 Asia/Seoul. npm and Actions minor/patch version updates are grouped; major updates remain separate. Security updates are controlled separately in repository settings. Updates are reviewed and verified before merging.
+
+`.github/workflows/dependency-review.yml` runs on every pull request. It fails when a dependency change introduces a known vulnerability rated moderate or above, including runtime, development, and unknown scopes. Existing license checks remain in the main CI workflow.
+
+To activate these files, merge them into the default branch. In **Settings → Advanced Security** (or **Code security**), enable the dependency graph, Dependabot alerts, and Dependabot security updates. Use CodeQL advanced setup for the committed workflow; disable any existing default setup to avoid duplicate/conflicting scans. After the first successful runs, require `Dependency Review` and the CodeQL analysis checks in the `main` branch ruleset if they should block merging. CodeQL findings are managed in code scanning; an analysis job completing successfully does not mean no findings exist. Use code scanning merge protection for an alert-severity gate.
+
+Workflow configuration does not itself enable repository settings or branch protection. Confirm actual Actions runs and Security alerts after merging. See the [Dependency Review action](https://github.com/actions/dependency-review-action) for prerequisites and check behavior.

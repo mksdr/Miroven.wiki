@@ -60,3 +60,15 @@ Playwright가 정적 서버를 시작한다. 종료는 API 폴더의 동일 Comp
 Free/Pro 통합 항목을 실행하려면 전용 개발 API의 `MIROVEN_ADMIN_EMAILS`에 합성 이메일을 추가하고, `test:integration` 실행 시 같은 주소를 `MIROVEN_INTEGRATION_ADMIN_EMAIL`로 지정한다. 이 항목은 Mailpit으로 회원·관리자에 로그인해 서버 기준 체험·해지·만료와 한도 표시를 검증한다. 관리자 설정이 없으면 이 항목만 별도로 스킵되며 기존 동기화·삭제 항목은 계속 실행한다.
 Windows 샌드박스의 연결·파일 생성 제약은 테스트 실패와 구분한다. Vitest 임시 캐시는
 필요하면 무시되는 `web/.local/tmp`에 `TEMP`·`TMP`를 지정한다.
+
+## GitHub 보안 자동화
+
+클라이언트의 `.github/workflows/codeql.yml`은 `security-extended` 쿼리로 JavaScript/TypeScript와 GitHub Actions를 검사합니다. PR, `main` push, 매주 월요일 03:23(Asia/Seoul), 수동 실행 시 동작하며 앱 의존성 설치나 빌드는 실행하지 않습니다.
+
+`.github/dependabot.yml`은 `/web`의 npm, GitHub Actions, 루트 Dockerfile 이미지를 매주 월요일 09:00(Asia/Seoul)에 확인합니다. npm·Actions의 minor/patch 버전 업데이트는 묶고 major 업데이트는 분리합니다. 보안 업데이트는 저장소 설정에서 별도로 제어합니다. 업데이트 PR은 검토·검증 후 병합합니다.
+
+`.github/workflows/dependency-review.yml`은 모든 PR에서 의존성 변경으로 추가되는 moderate 이상 알려진 취약점을 검사하고 발견 시 실패합니다. runtime·development·unknown 범위를 모두 포함합니다. 기존 라이선스 검사는 기본 CI에서 계속 수행합니다.
+
+활성화하려면 설정 파일을 기본 브랜치에 병합합니다. **Settings → Advanced Security**(또는 **Code security**)에서 dependency graph, Dependabot alerts, Dependabot security updates를 활성화합니다. 커밋된 CodeQL 워크플로는 advanced setup으로 사용하며 기존 default setup이 있다면 비활성화해 중복·충돌을 피합니다. 첫 실행 성공 후 병합을 차단하려면 `main` ruleset의 필수 검사에 `Dependency Review`와 CodeQL 분석 검사를 추가합니다. CodeQL 분석 작업 성공이 취약점 부재를 뜻하지는 않습니다. 발견 심각도에 따른 병합 차단은 code scanning merge protection으로 설정합니다.
+
+워크플로 파일만으로 저장소 설정이나 브랜치 보호가 활성화되지는 않습니다. 병합 후 실제 Actions 실행과 Security 경고를 확인합니다. 기능 전제와 검사 동작은 [Dependency Review 공식 안내](https://github.com/actions/dependency-review-action)를 참고합니다.
