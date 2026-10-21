@@ -2,7 +2,7 @@
 
 [English](Client-Development) · **한국어**
 
-Miroven 클라이언트 v1.1.0 기준입니다.
+Miroven 클라이언트 v1.2.0 기준입니다.
 
 
 작업 폴더는 `Miroven/`, 웹은 `web/`, API는 형제 `Miroven-API/`에 둔다.
