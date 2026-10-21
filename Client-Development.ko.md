@@ -10,6 +10,8 @@ Node 22.13 이상·npm이 필요하며 통합 실행에는 Docker Compose Linux 
 
 CI와 Docker 빌드는 Node.js **24.22.1**을 사용하며 개발 환경의 최소 지원 버전은 Node.js 22.13으로 유지합니다. Docker 빌드 단계는 `node:24.22.1-bookworm-slim`을 사용하고 최종 이미지는 Nginx로 정적 파일을 제공합니다. 두 CI 작업은 setup-node 자동 캐시를 끄고 Node 24 키를 사용하는 기존 수동 캐시 정책을 유지합니다. JavaScript Action은 Node 24 런타임을 사용하며 Actions Runner 2.327.1 이상이 필요합니다.
 
+`@types/node`는 CI·Docker의 Node 24 주 버전에 맞춰 **24.19.2**로 고정합니다. 타입 선언은 Node 런타임을 설치하거나 올리지 않습니다. `engines.node`는 여전히 Node 22.13 이상을 허용하므로 최소 지원 런타임을 함께 올리기 전에는 Node 24 전용 런타임 API를 사용하지 않습니다. Node 24 타입 검사 통과만으로 Node 22 호환성이 검증되지는 않습니다.
+
 ## 로컬 전용
 
 ```sh

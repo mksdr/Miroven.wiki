@@ -6,6 +6,8 @@ Applies to the Miroven v1.2.0 client. Place the client in `Miroven/` and the API
 
 CI and Docker builds use Node.js **24.22.1**; the minimum supported development version remains Node.js 22.13. The Docker build stage uses `node:24.22.1-bookworm-slim`, and the final image serves static files with Nginx. Both CI jobs disable setup-node automatic caching and use the existing manual cache policy with Node 24 keys. JavaScript actions use Node 24 runtimes (Actions Runner 2.327.1 or later).
 
+`@types/node` is pinned to **24.19.2**, matching the Node 24 CI/Docker major version. Type declarations do not install or upgrade the Node runtime. Since `engines.node` still allows Node 22.13 and later, avoid Node 24-only runtime APIs unless the minimum supported runtime is also raised; passing type checks against Node 24 declarations alone does not establish Node 22 compatibility.
+
 ## Local development
 
 From the Miroven root:
