@@ -24,6 +24,15 @@ DB 비밀번호·SECRET_KEY, SMTP, 고유 이미지 tag/digest를 설정한다. 
 
 ## 서버 설치
 
+가입 정책 기본값은 배포본의 `app/email/domains.json`이다(DEFAULT/영어, KR/한국어, JP/일본어).
+`MIROVEN_EMAIL_DOMAINS_DEFAULT`, `MIROVEN_EMAIL_DOMAINS_KR`, `MIROVEN_EMAIL_DOMAINS_JP`는
+각 그룹 전체를 대체한다. 모든 API 인스턴스에 같은 설정을 적용하고 변경 후 재시작한다.
+개발용 `example.com` 재정의는 운영에 복사하지 않는다. 새 관리자 계정도 가입 허용 도메인이어야 하며
+관리자 목록은 가입 제한을 우회하지 않는다. 기존 계정의 접근은 유지한다. worker를 API보다 먼저
+업데이트하면 새 언어 필드가 있는 작업을 번역해서 발송한다. 구형 worker도 새 작업을 처리할 수 있지만
+영어로 발송한다. 이번 정책·번역 변경에는 DB 마이그레이션이 없다.
+구형 API는 가입 정책을 검사하지 않으므로 제한에 의존하기 전에 모든 API 인스턴스를 업데이트한다.
+
 1. `docker build -t miroven-api:0.1.0 .`로 API 이미지를 준비하고 배포 호스트로 전달한다.
    통합 구성은 형제 Miroven에서 `docker build -t miroven-web:1.1.0 --build-arg NEXT_PUBLIC_APP_URL=https://journal.example.com --build-arg NEXT_PUBLIC_MIROVEN_API_URL=/api/v1 --build-arg NEXT_PUBLIC_WEBSITE_URL=https://www.example.com .`로 웹 이미지를 만든다.
    위 태그는 직접 만드는 이미지의 예시이며 공개 레지스트리 이미지를 뜻하지 않는다. API env 예제의 앱 태그는 0.1.0이므로 `MIROVEN_WEB_IMAGE`에 실제 빌드한 1.1.0 태그/digest를 명시한다. API 자체 버전은 0.1.0을 유지한다.

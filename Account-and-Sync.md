@@ -10,6 +10,17 @@ Request a six-digit code in Account and use the emailed code to sign in. Session
 
 Encrypt entries/photos before transfer; do not transmit plaintext content, PINs, or recovery codes. Email authentication does not unlock the vault: another device needs the recovery code. The server still sees email, access/change times, and ciphertext sizes.
 
+New accounts require a supported email domain and cannot use `+` or `.` before `@`;
+domain dots are allowed.
+Existing exact addresses with those characters retain sign-in and deletion, and aliases
+are never rewritten or merged into other accounts. Account shows the server-provided
+signup domains and warns when an entered domain is unsupported. Existing accounts can
+still sign in and delete their account after domain removal; the warning does not disable
+code requests. Policy lookup failures or older APIs retain generic guidance and sign-in.
+The API enforces restrictions at code request and user creation, including direct callers.
+Code requests never confirm delivery or account existence. Email uses English by default,
+Korean for `KR` domains, and Japanese for `JP`, independently of the app language.
+
 Account usage includes reserved uploads and retained photo versions. Entry counts include deletion markers. File, total storage, and entry limits come from the server, independently of browser storage. Usage refreshes when Account opens and sync state changes.
 
 Account also displays the effective **Free** or **Pro** plan returned by `/account/usage`, the subscription status (active, trial, past due, canceled, or expired), and the current period end when provided. Scheduled cancellation shows when access ends and the plan changes to Free. The server determines entitlements; canceled Pro can remain available until its period ends, and past-due status alone does not imply a downgrade. Quotas always use the server response, including administrator overrides. Use **Refresh plan and usage** to check changes while Account stays open; failed requests offer a retry without changing local data. This display does not provide checkout or subscription management.

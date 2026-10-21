@@ -6,6 +6,10 @@ Client v1.1.0 stores a reference to one earlier entry per entry. Quoting attache
 
 Saving a new entry clears the composer text and quote. Stored draft cleanup finishes before the saved entry appears in the feed; a cleanup failure is reported separately from a failed entry save. A delayed draft restore cannot repopulate text after the composer has been edited or reset. Failed entry saves preserve the text and quote for retry.
 
+Quote and edit buttons remain disabled while an entry save is finishing, including local bookkeeping after the entry appears in the feed. Once saving finishes, the buttons become available together with the composer. Removing the only quote from an otherwise empty edit disables saving until text, a photo, or a quote is added.
+
+Quoting or starting an edit moves directly to the composer without animated scrolling, so its controls stay in place for the next action.
+
 ## Display and source changes
 
 Text-only previews show up to four lines; with a photo they show up to two lines and a photo preview up to 120px high. Multi-photo entries show the first photo and an additional-photo count. This truncates display only, without modifying source text or copying photos.

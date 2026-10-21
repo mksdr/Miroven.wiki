@@ -23,6 +23,45 @@ Defaults: five verification attempts per code, five requests per email/hour, thi
 
 Requests still return the same 202 when limited or awaiting resend. Responses do not reveal delivery or account existence. Verification failures use the same 401. Limits use fixed UTC windows and can permit bursts across window boundaries.
 
+## Signup domains and email languages
+
+`app/email/domains.json` in Miroven-API defines 27 default signup domains: `DEFAULT` sends
+English (`en`), `KR` Korean (`ko`), and `JP` Japanese (`ja`). Match the whole validated,
+lowercased domain; similar suffixes and subdomains are not implicitly allowed.
+`MIROVEN_EMAIL_DOMAINS_DEFAULT`, `MIROVEN_EMAIL_DOMAINS_KR`, and `MIROVEN_EMAIL_DOMAINS_JP`
+replace each group with a comma-separated list. Empty groups are allowed, but an empty
+policy, invalid domains, duplicates, or overlapping groups fail startup.
+
+An unlisted address without an existing account creates no challenge or mail job. Requests
+still return the same 202 and consume the existing rate budgets. Verification rechecks the
+current policy before creating a user, under the existing email lock; outstanding codes
+cannot bypass a tightened policy. Failures retain the generic 401. Existing users retain
+sessions, sign-in, sync, and deletion-code access after domain removal. After account
+deletion, registering the same address again follows the current signup policy.
+
+New accounts also reject `+` and `.` in the local part (before `@`) for every domain group;
+domain dots remain valid. This is rechecked before user creation, including older outstanding
+codes. Existing exact addresses containing those characters retain sign-in and deletion.
+Do not strip these characters or merge alias identities; an alias of an existing address
+does not inherit that account's signup exception.
+
+Public `GET /api/v1/auth/policy` returns `domain_groups` (`DEFAULT`, `KR`, `JP`),
+`default_email_locale: "en"`, and `existing_accounts_allowed: true`. It contains no account
+information and is not cached. Client guidance must not block an existing user's sign-in.
+The additional `blocked_local_part_characters: ["+", "."]` field advertises the local-part
+rule. Clients tolerate older policy responses without that field.
+
+English is canonical in `app/email/locales/en.json`; `ko.json` and `ja.json` translate the
+same keys and placeholders. Missing translated keys and unknown locales fall back to
+English. Startup validates messages/placeholders; tests also require complete shipped
+catalogs. The recipient domain selects language independently of UI/browser language.
+Unlisted existing addresses receive English for future requests.
+
+New encrypted mail payloads include `locale` and absolute `expires_at`. Retries preserve
+the selected language, and messages display actual expiry in UTC. Old payloads without
+these optional fields use English and a generic expiry sentence. No DB or vault-format
+migration is needed. See API `app/email/README.md` for translation maintenance.
+
 ## Sessions, Origin, and CSRF
 
 - Session tokens use 32 CSPRNG bytes; store only HMAC verifiers. Default expiry is thirty days without sliding refresh.

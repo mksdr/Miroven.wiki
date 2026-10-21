@@ -40,6 +40,13 @@ docker compose -f compose.yaml -f compose.web.yaml up -d --build --wait
 브라우저는 `npx playwright install chromium webkit`으로 준비한다.
 API 타입 변경 후 `npm run api:generate`, 일치 확인은 `npm run api:check`.
 
+작성창은 hydration과 초기 로컬 기록 읽기가 끝난 뒤 사용할 수 있다. 초기 사용 안내와
+iOS 저장소 안내는 조작 가능한 화면을 그리기 전에 결정하며, 로컬 작성은 계정 인증이나
+지연된 초안 복원을 기다리지 않는다. 정적 HTML의 저장 버튼은 비활성 상태로 시작한다.
+`composer-startup.spec.ts`는 Chromium·Firefox·iPhone 에뮬레이션 WebKit에서 안내 시점과
+설정 읽기 실패를 검증한다. 인용 테스트는 사용 안내 완료 상태에서 시작하고 인용 부착·해제를
+확인한 뒤 다음 단계로 진행한다. 최초 방문 동작은 별도 테스트로 계속 검증한다.
+
 실제 API 통합은 Mailpit 개발 스택에서만 실행한다. 아래는 분리 origin 재현용 PowerShell이다.
 동일 origin 스택은 먼저 같은 파일 조합으로 종료한다.
 

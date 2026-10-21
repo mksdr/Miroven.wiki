@@ -24,6 +24,15 @@ docker compose -f compose.yaml -f compose.web.yaml up -d --build --wait
 
 ## PostgreSQL: Compose와 호스트 임시 인스턴스
 
+개발 Compose와 새로 생성하는 호스트 로컬 설정은 합성 계정용으로 DEFAULT 가입 그룹에
+`example.com`을 명시한다. 기존 `.env`는 보존하므로 호스트 로컬 검증 시 개발 서버 환경에
+`MIROVEN_EMAIL_DOMAINS_DEFAULT=example.com`을 명시하고 로컬 SMTP를 설정한다.
+운영에 이 재정의를 복사하지 않는다. 테스트는 전용 테스트 설정에서 DEFAULT 그룹을 재정의한다.
+
+이메일 정책·번역 유지보수 방법은 API의 `app/email/README.md`에 있다. 영어 기준 파일
+`locales/en.json`을 먼저 수정하고 `ko.json`/`ja.json`의 같은 키를 번역한 뒤
+`uv run pytest tests/test_email_policy.py -q`로 문구·치환 변수·영어 대체 동작을 검사한다.
+
 `.env`를 구성하기 전에 DB 개발 방식을 선택합니다. 두 방식은 포트와 접속 자격 증명이 다릅니다.
 
 | 개발 방식 | PostgreSQL 주소 | 설정 |

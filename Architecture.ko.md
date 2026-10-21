@@ -21,6 +21,7 @@ Miroven 클라이언트 v1.1.0 기준입니다.
 | 클라이언트 기능 | Miroven-API 계약 | 구현 위치 |
 | --- | --- | --- |
 | 이메일 코드·현재 로그인·현재/전체 로그아웃 | `/auth/code/request`, `/auth/code/verify`, `/auth/session`, `/auth/logout`, `/auth/logout-all` | `remote/auth.ts`, `remote/client.ts` |
+| 공개 가입 정책 | `/auth/policy` | `remote/auth.ts` |
 | 금고 등록·복구용 키 봉투 | `/vault` | `remote/vault-repository.ts` |
 | 작업 제출·변경 수신·최초/만료 복구 | `/sync/push`, `/sync/changes`, `/sync/snapshot` | `remote/journal-sync-transport.ts`, `journal-sync.ts` |
 | 암호화 사진 업로드·다운로드 | `/blobs`, `/blobs/{blob_id}` | `remote/journal-sync-transport.ts` |

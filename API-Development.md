@@ -24,6 +24,16 @@ App: `http://localhost:8080`. See [client development](Client-Development) for b
 
 ## PostgreSQL: Compose and disposable host instance
 
+Development Compose and newly generated host-local settings explicitly use `example.com`
+in the DEFAULT signup group for synthetic accounts. Existing `.env` files are preserved:
+for host-local tests, explicitly set `MIROVEN_EMAIL_DOMAINS_DEFAULT=example.com` in the
+development server environment and configure local SMTP. Never reuse that override in
+production. Tests override the DEFAULT group in their dedicated test settings.
+
+Email policy/catalog maintenance lives in API `app/email/README.md`. English is canonical;
+update `locales/en.json`, translate corresponding keys in `ko.json`/`ja.json`, and run
+`uv run pytest tests/test_email_policy.py -q` for message/placeholder/fallback checks.
+
 Choose the database setup before configuring `.env`; the two workflows use different ports and credentials:
 
 | Workflow | PostgreSQL address | Configuration |

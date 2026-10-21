@@ -17,6 +17,16 @@ Use same-origin or same-site HTTPS subdomains; unrelated sites cannot use this c
 
 ## Build and start
 
+Signup policy defaults to the bundled `app/email/domains.json` (DEFAULT/en, KR/ko, JP/ja).
+Optional `MIROVEN_EMAIL_DOMAINS_DEFAULT`, `MIROVEN_EMAIL_DOMAINS_KR`, and
+`MIROVEN_EMAIL_DOMAINS_JP` replace entire groups. Use identical settings across API replicas;
+restart to apply changes. Do not copy the development `example.com` override into production.
+New administrator accounts must also use an allowed domain; the admin list does not bypass
+signup policy. Existing accounts retain access. Deploy updated workers before the API so
+new locale-bearing mail jobs are translated; old workers remain compatible but send English.
+Upgrade every API replica before relying on signup restrictions; old API code does not enforce them.
+No DB migration is introduced by this policy/localization change.
+
 Build the API image locally with `docker build -t miroven-api:0.1.0 .`. For integrated deployment, build the client in the sibling Miroven checkout with:
 
 ```sh

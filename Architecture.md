@@ -28,6 +28,7 @@ All API routes below are under `/api/v1`:
 | Operation | Routes | Client module |
 | --- | --- | --- |
 | Email codes and sessions | `/auth/code/request`, `/auth/code/verify`, `/auth/session`, `/auth/logout`, `/auth/logout-all` | `remote/auth.ts`, `remote/client.ts` |
+| Public signup policy | `/auth/policy` | `remote/auth.ts` |
 | Vault key envelopes | `/vault` | `remote/vault-repository.ts` |
 | Push, pull, and snapshots | `/sync/push`, `/sync/changes`, `/sync/snapshot` | `remote/journal-sync-transport.ts`, `journal-sync.ts` |
 | Encrypted photos | `/blobs`, `/blobs/{blob_id}` | `remote/journal-sync-transport.ts` |
