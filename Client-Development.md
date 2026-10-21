@@ -4,6 +4,8 @@
 
 Applies to the Miroven v1.1.0 client. Place the client in `Miroven/` and the API checkout beside it in `Miroven-API/`. Requires Node.js 22.13 or later and npm; the combined development stack also needs Docker Compose with a Linux engine.
 
+CI and Docker builds use Node.js **24.22.1**; the minimum supported development version remains Node.js 22.13. The Docker build stage uses `node:24.22.1-bookworm-slim`, and the final image serves static files with Nginx. Both CI jobs disable setup-node automatic caching and use the existing manual cache policy with Node 24 keys. JavaScript actions use Node 24 runtimes (Actions Runner 2.327.1 or later).
+
 ## Local development
 
 From the Miroven root:
