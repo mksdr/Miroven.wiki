@@ -2,7 +2,7 @@
 
 **English** · [한국어](Product-Principles.ko)
 
-Design constraints for the v1.1.0 client:
+Design constraints for the v1.2.0 client:
 
 - Client/server software uses AGPL-3.0-only. Managed hosting is a service built on that code.
 - Local writing, search, PIN locking, and file backup remain available. Authentication is optional and enables encrypted sync.

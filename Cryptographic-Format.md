@@ -2,7 +2,7 @@
 
 **English** · [한국어](Cryptographic-Format.ko)
 
-Compatibility reference for client v1.1.0. This describes the write format and byte-level contracts; it is not an independent security audit or proof of security. Preserve this version's contracts when documenting later formats.
+Compatibility reference for client v1.2.0. This describes the write format and byte-level contracts; it is not an independent security audit or proof of security. Preserve this version's contracts when documenting later formats.
 
 ## Versions
 
@@ -15,7 +15,7 @@ Compatibility reference for client v1.1.0. This describes the write format and b
 | Backup | `miroven-encrypted-backup`, version `1` |
 | Recent-search crypto | `1`, device-only AES-256-GCM |
 
-Stores: `entries`, `device-keys`, `vault-envelopes`, `sync-outbox`, `sync-meta`, `remote-stage`. Names and versions are fixed by compatibility tests. Product version 1.1.0 does not change these identifiers.
+Stores: `entries`, `device-keys`, `vault-envelopes`, `sync-outbox`, `sync-meta`, `remote-stage`. Names and versions are fixed by compatibility tests. Product version 1.2.0 does not change these identifiers.
 
 ## Keys and recovery
 
