@@ -77,6 +77,8 @@ Distinguish sandbox connection/file restrictions from application failures. If n
 
 The integration job collects Docker logs on failure and tears down the stack only after API bootstrap succeeds and Compose startup is attempted, including partially failed startup. Failures before that point do not run Compose against missing environment files. The Playwright integration report is uploaded only when the test step fails.
 
+Playwright browser installation is retried up to three times with 30 seconds between attempts to tolerate temporary CDN/download failures. TLS certificate verification remains enabled; installation still fails the job if all attempts fail.
+
 ### Actions cache budget
 
 GitHub Free includes **10 GiB of Actions cache storage per repository**, separate from artifacts. Keep the repository's **Settings → Actions → General → Cache size eviction limit** at **10 GB** to stay within the included storage; a higher configured limit can incur charges. GitHub normally expires caches unused for seven days and evicts the least recently accessed entries when the repository limit is reached. The workflow does not change repository storage or billing settings. See [GitHub's cache limits](https://docs.github.com/en/actions/reference/workflows-and-actions/dependency-caching#usage-limits-and-eviction-policy).
