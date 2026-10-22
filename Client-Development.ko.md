@@ -78,6 +78,8 @@ Windows 샌드박스의 연결·파일 생성 제약은 테스트 실패와 구�
 
 통합 작업은 API 부트스트랩이 성공하고 Compose 시작을 시도한 경우에만 실패 시 Docker 로그를 수집하고 스택을 종료합니다. 일부 서비스만 시작된 실패도 정리하며, 그 이전 실패에서는 환경 파일이 없는 상태로 Compose를 실행하지 않습니다. Playwright 통합 보고서는 테스트 단계가 실패했을 때만 업로드합니다.
 
+일시적인 CDN·다운로드 장애에 대비해 Playwright 브라우저 설치는 30초 간격으로 최대 세 번 시도합니다. TLS 인증서 검증은 계속 사용하며, 모든 시도가 실패하면 CI 작업도 실패합니다.
+
 ### Actions 캐시 용량
 
 GitHub Free는 아티팩트와 별도로 **저장소당 Actions 캐시 10GiB**를 제공합니다. 무료 제공량 내에서 사용하려면 저장소의 **Settings → Actions → General → Cache size eviction limit**을 **10 GB**로 유지합니다. 더 높은 한도를 설정하면 요금이 발생할 수 있습니다. GitHub는 기본적으로 7일간 사용하지 않은 캐시를 만료시키고, 저장소 한도에 도달하면 가장 오래 접근하지 않은 캐시부터 삭제합니다. 워크플로는 저장소의 용량·과금 설정을 변경하지 않습니다. [GitHub 캐시 한도](https://docs.github.com/en/actions/reference/workflows-and-actions/dependency-caching#usage-limits-and-eviction-policy)를 참고하세요.
