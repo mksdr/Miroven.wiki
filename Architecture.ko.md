@@ -2,7 +2,7 @@
 
 [English](Architecture) · **한국어**
 
-Miroven 클라이언트 v1.1.0 기준입니다.
+Miroven 클라이언트 v1.2.0 기준입니다.
 
 
 [문서 안내](Home.ko) · [개발 환경](Client-Development.ko) · [암호화 형식](Cryptographic-Format.ko)

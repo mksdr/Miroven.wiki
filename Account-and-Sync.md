@@ -2,7 +2,7 @@
 
 **English** · [한국어](Account-and-Sync.ko)
 
-Client v1.1.0 uses the configured Miroven-API for remote features. With no API configured, it works locally without sign-in. The server must support account deletion and multi-photo attachments; apply migrations through `0004_attachments` before deploying this client.
+Client v1.2.0 uses the configured Miroven-API for remote features. With no API configured, it works locally without sign-in. The server must support account deletion and multi-photo attachments; apply migrations through `0004_attachments` before deploying this client.
 
 ## Authentication and usage
 

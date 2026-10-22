@@ -2,7 +2,7 @@
 
 [English](Image-Processing) · **한국어**
 
-Miroven 클라이언트 v1.1.0 기준입니다.
+Miroven 클라이언트 v1.2.0 기준입니다.
 
 
 [문서 허브](Home.ko)
@@ -53,7 +53,7 @@ HEIF는 디코딩 전에 최대 2 MiB의 `meta` 박스 안 `ispe` 크기를 검�
 `web/`에서 `npm run build`, `npm run test:unit`, `npm run test:browser`를 실행합니다. 이미지 브라우저 테스트는 정적 빌드와 실제 CSP를 사용합니다.
 
 - 단위 테스트: 입력·출력 경계, 품질→해상도 순서, 세로 사진·저사양 모드, 실패 시 메모리 정리, HEIF 감지·fallback·메타데이터 거부.
-- Chromium 및 WebKit: 2 MiB 초과 PNG 저장·reload, Canvas PNG 반환 강제 후 실제 WASM 인코딩, 공개 HEIC 샘플, 유효한 `free` 박스로 2 MiB를 넘긴 HEIF, 손상 파일, 처리 중 중복 동작과 수정 취소. 테스트 브라우저 설치: `npx playwright install --with-deps chromium webkit`.
+- Chromium·Firefox·WebKit: 2 MiB 초과 PNG 저장·reload, Canvas PNG 반환 강제 후 실제 WASM 인코딩, 공개 HEIC 샘플, 유효한 `free` 박스로 2 MiB를 넘긴 HEIF, 손상 파일, 처리 중 중복 동작과 수정 취소. 테스트 브라우저 설치: `npx playwright install --with-deps chromium firefox webkit`.
 - 결과의 MIME뿐 아니라 RIFF/WebP 시그니처·실제 byte 수·크기·EXIF/XMP 부재를 확인합니다. HEIF 변환 테스트는 업로드 요청과 CSP 위반이 없는지도 검사합니다.
 
 디코더 출처와 라이선스: [heic-to 1.5.2](https://github.com/hoppergee/heic-to) (`LGPL-3.0`, 내부 libheif 포함). 테스트 샘플의 출처와 해시는 [fixture 안내](https://github.com/mksdr/Miroven/blob/HEAD/web/tests/fixtures/README.md)에 있습니다.

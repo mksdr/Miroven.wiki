@@ -8,6 +8,12 @@ CI and Docker builds use Node.js **24.22.1**; the minimum supported development 
 
 `@types/node` is pinned to **24.19.2**, matching the Node 24 CI/Docker major version. Type declarations do not install or upgrade the Node runtime. Since `engines.node` still allows Node 22.13 and later, avoid Node 24-only runtime APIs unless the minimum supported runtime is also raised; passing type checks against Node 24 declarations alone does not establish Node 22 compatibility.
 
+## Release source and toolchain
+
+For a separate release checkout, use `git clone --branch v1.2.0 --single-branch https://github.com/mksdr/Miroven.git Miroven-v1.2.0`. The tag resolves to commit `585d428e051eb71fbfac581731381fad1c59d31e`; use this checkout for the release commands below. Keep the API beside it or adjust the sibling checkout paths used by scripts.
+
+The release lockfile resolves Next.js **16.4.2**, React **19.2.6**, TypeScript **5.9.3**, ESLint **9.39.4**, Vitest **4.1.11**, and Playwright **1.62.1**. Install with `npm ci` to reproduce the lockfile. Later changes on `main` are not part of the tag even if the package version remains 1.2.0.
+
 ## Local development
 
 From the Miroven root:
@@ -31,7 +37,7 @@ Run these commands in `Miroven/web/`:
 | `npm run api:generate` | Copy generated API types from the sibling API checkout |
 | `npm run api:check` | Verify that those types match |
 
-Prepare local test browsers with `npx playwright install chromium webkit`. Checks for a change should cover the affected behavior. A test run is evidence for that environment, not proof of public HTTPS, real SMTP, or physical mobile compatibility. API integration requires the API checkout and a dedicated local development stack; it is separate from local-only browser tests.
+Prepare local test browsers with `npx playwright install chromium firefox webkit`. Checks for a change should cover the affected behavior. A test run is evidence for that environment, not proof of public HTTPS, real SMTP, or physical mobile compatibility. API integration requires the API checkout and a dedicated local development stack; it is separate from local-only browser tests.
 
 The composer becomes interactive after hydration and the initial local journal read. Initial onboarding and iOS storage notices are resolved before the interactive layout is painted; local writing does not wait for account authentication or delayed draft restoration. The static HTML save button starts disabled. `composer-startup.spec.ts` covers notice timing and unavailable preferences in Chromium, Firefox, and iPhone-emulated WebKit. Quote tests use completed-onboarding preferences and verify quote attachment/removal before continuing; first-visit behavior remains covered separately.
 
@@ -77,7 +83,7 @@ Distinguish sandbox connection/file restrictions from application failures. If n
 
 The integration job collects Docker logs on failure and tears down the stack only after API bootstrap succeeds and Compose startup is attempted, including partially failed startup. Failures before that point do not run Compose against missing environment files. The Playwright integration report is uploaded only when the test step fails.
 
-Playwright browser installation is retried up to three times with 30 seconds between attempts to tolerate temporary CDN/download failures. TLS certificate verification remains enabled; installation still fails the job if all attempts fail.
+**Post-release maintenance:** `main` adds up to three Playwright installation attempts with 30 seconds between attempts to tolerate temporary CDN/download failures. TLS certificate verification remains enabled; installation still fails the job if all attempts fail. The v1.2.0 tag performs one installation attempt.
 
 ### Actions cache budget
 
@@ -96,6 +102,8 @@ The CI policy limits cache growth:
 The client uses `.github/workflows/codeql.yml` for JavaScript/TypeScript and GitHub Actions analysis with the `security-extended` query suite. It runs on pull requests, pushes to `main`, weekly on Monday at 03:23 Asia/Seoul, and manual dispatch. Analysis does not install application dependencies or build the app.
 
 `.github/dependabot.yml` checks npm in `/web`, GitHub Actions, and root Dockerfile images weekly on Monday at 09:00 Asia/Seoul. npm and Actions minor/patch version updates are grouped; major updates remain separate. Security updates are controlled separately in repository settings. Updates are reviewed and verified before merging.
+
+**Post-release maintenance:** `main` ignores Dependabot major version updates for `@types/node`, Docker `node`, and all GitHub Actions; upgrade those manually after reviewing runtime and runner compatibility. PR #10 also upgrades Vitest to **5.0.5** on `main`; the v1.2.0 release lockfile remains on **4.1.11**.
 
 `.github/workflows/dependency-review.yml` runs on every pull request. It fails when a dependency change introduces a known vulnerability rated moderate or above, including runtime, development, and unknown scopes. Existing license checks remain in the main CI workflow.
 

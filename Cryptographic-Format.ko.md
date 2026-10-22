@@ -2,7 +2,7 @@
 
 [English](Cryptographic-Format) · **한국어**
 
-Miroven 클라이언트 v1.1.0 기준입니다.
+Miroven 클라이언트 v1.2.0 기준입니다.
 
 
 상태: 현재 write format 및 호환 계약
@@ -20,7 +20,7 @@ Miroven 클라이언트 v1.1.0 기준입니다.
 | backup | `miroven-encrypted-backup`, version `1` |
 | 로컬 최근 검색어 crypto | `1` (device-only, AES-256-GCM) |
 
-IndexedDB store는 `entries`, `device-keys`, `vault-envelopes`, `sync-outbox`, `sync-meta`, `remote-stage`입니다. 이 이름과 버전은 호환 계약 테스트로 고정됩니다.
+IndexedDB store는 `entries`, `device-keys`, `vault-envelopes`, `sync-outbox`, `sync-meta`, `remote-stage`입니다. 이 이름과 버전은 호환 계약 테스트로 고정됩니다. 제품 버전 v1.2.0에서도 기존 식별자와 데이터 형식 버전을 유지합니다.
 
 ## 키 계층
 

@@ -2,7 +2,7 @@
 
 **English** · [한국어](Security-Model.ko)
 
-Security boundaries for the Miroven v1.1.0 client. Report vulnerabilities through the repository's [private reporting instructions](https://github.com/mksdr/Miroven/blob/HEAD/SECURITY.md).
+Security boundaries for the Miroven v1.2.0 client. Report vulnerabilities through the repository's [private reporting instructions](https://github.com/mksdr/Miroven/blob/HEAD/SECURITY.md).
 
 ## Boundaries
 

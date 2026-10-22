@@ -2,7 +2,7 @@
 
 [English](API-Operations) · **한국어**
 
-Miroven-API **0.1.0** 기준입니다. 클라이언트 v1.1.0과 독립적으로 버전을 관리합니다.
+Miroven-API **0.1.0** 기준입니다. 클라이언트 v1.2.0과 독립적으로 버전을 관리합니다.
 
 
 기본 저장소는 PostgreSQL + 로컬 blob 볼륨이다. 설치·환경 변수는 [배포](API-Deployment.ko)를 따른다.

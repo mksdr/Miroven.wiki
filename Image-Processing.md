@@ -2,7 +2,7 @@
 
 **English** · [한국어](Image-Processing.ko)
 
-Client v1.1.0 converts JPEG, PNG, WebP, HEIC, and HEIF to WebP on-device. It does not send originals to a conversion server. Inputs larger than 2 MiB are allowed, but the final WebP must be at most **2,000,000 bytes**.
+Client v1.2.0 converts JPEG, PNG, WebP, HEIC, and HEIF to WebP on-device. It does not send originals to a conversion server. Inputs larger than 2 MiB are allowed, but the final WebP must be at most **2,000,000 bytes**.
 
 ## Input and output rules
 
@@ -32,6 +32,6 @@ The host must honor `worker-src 'self' blob:` from `public/_headers`. First fall
 
 Before HEIF decoding, inspect `ispe` within a `meta` box of at most 2 MiB. Reject missing, malformed, or truncated metadata and inspect at most 256 top-level boxes. Also check decoded dimensions for all formats. These limits bound inputs, resolution, and retries, not peak browser/decoder memory. JPEG/PNG/WebP native decoders can allocate full pixels before dimension checks. High-resolution/HDR/rotated/multi-image inputs and prolonged use require physical iOS/Android checks.
 
-In `web/`, use `npm run build`, `npm run test:unit`, and `npm run test:browser`. Install browsers with `npx playwright install --with-deps chromium webkit`. Unit checks cover limits, quality/size order, portrait/low-resource cases, cleanup, and HEIF detection/metadata. Browser checks use real CSP and actual conversions: PNG over 2 MiB, forced PNG-to-WASM fallback, HEIC fixtures, padded HEIF, corrupted input, duplicate actions, and cancellation. Check signatures, MIME, bytes, dimensions, metadata removal, upload absence, and CSP violations.
+In `web/`, use `npm run build`, `npm run test:unit`, and `npm run test:browser`. Install browsers with `npx playwright install --with-deps chromium firefox webkit`. Unit checks cover limits, quality/size order, portrait/low-resource cases, cleanup, and HEIF detection/metadata. Browser checks use real CSP and actual conversions: PNG over 2 MiB, forced PNG-to-WASM fallback, HEIC fixtures, padded HEIF, corrupted input, duplicate actions, and cancellation. Check signatures, MIME, bytes, dimensions, metadata removal, upload absence, and CSP violations.
 
 Windows Playwright WebKit does not substitute for iPhone testing. Decoder: [heic-to](https://github.com/hoppergee/heic-to), LGPL-3.0 with embedded libheif. Encoder: [jSquash](https://github.com/jamsinclair/jSquash), Apache-2.0 with embedded libwebp. Fixture provenance is maintained [with the tests](https://github.com/mksdr/Miroven/blob/HEAD/web/tests/fixtures/README.md).

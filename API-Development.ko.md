@@ -2,7 +2,7 @@
 
 [English](API-Development) · **한국어**
 
-Miroven-API **0.1.0** 기준입니다. 클라이언트 v1.1.0과 버전은 별도입니다. 명령은 별도 표시가 없으면 API 작업 폴더에서 실행합니다. Python 3.12·PostgreSQL·SMTP와 계약 도구용 Node.js/npm이 필요하며 컨테이너 개발에는 Docker Compose Linux 엔진을 사용합니다.
+Miroven-API **0.1.0** 기준입니다. 클라이언트 v1.2.0과 버전은 별도입니다. 명령은 별도 표시가 없으면 API 작업 폴더에서 실행합니다. Python 3.12·PostgreSQL·SMTP와 계약 도구용 Node.js/npm이 필요하며 컨테이너 개발에는 Docker Compose Linux 엔진을 사용합니다.
 
 ## 개발 스택
 

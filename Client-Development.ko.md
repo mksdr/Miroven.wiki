@@ -12,6 +12,12 @@ CI와 Docker 빌드는 Node.js **24.22.1**을 사용하며 개발 환경의 최�
 
 `@types/node`는 CI·Docker의 Node 24 주 버전에 맞춰 **24.19.2**로 고정합니다. 타입 선언은 Node 런타임을 설치하거나 올리지 않습니다. `engines.node`는 여전히 Node 22.13 이상을 허용하므로 최소 지원 런타임을 함께 올리기 전에는 Node 24 전용 런타임 API를 사용하지 않습니다. Node 24 타입 검사 통과만으로 Node 22 호환성이 검증되지는 않습니다.
 
+## 릴리스 소스와 도구 버전
+
+별도 릴리스 작업 폴더는 `git clone --branch v1.2.0 --single-branch https://github.com/mksdr/Miroven.git Miroven-v1.2.0`으로 준비합니다. 태그의 커밋은 `585d428e051eb71fbfac581731381fad1c59d31e`이며 아래 릴리스 명령은 이 소스를 기준으로 합니다. API를 옆에 두거나 스크립트가 사용하는 형제 작업 폴더 경로를 조정합니다.
+
+릴리스 lockfile은 Next.js **16.4.2**, React **19.2.6**, TypeScript **5.9.3**, ESLint **9.39.4**, Vitest **4.1.11**, Playwright **1.62.1**을 사용합니다. `npm ci`로 고정된 의존성을 설치합니다. 패키지 버전이 1.2.0이어도 `main`의 후속 변경은 태그에 포함되지 않습니다.
+
 ## 로컬 전용
 
 ```sh
@@ -40,8 +46,8 @@ docker compose -f compose.yaml -f compose.web.yaml up -d --build --wait
 ## 검증
 
 `web/`에서 `npm run verify:fast`는 lint·단위·비밀정보 검사,
-`npm run verify:full`은 빌드·HTML·CSP·SW·번들·로컬 브라우저까지 포함한다.
-브라우저는 `npx playwright install chromium webkit`으로 준비한다.
+`npm run verify:full`은 라이선스 검사·빠른 검증·빌드·HTML·CSP·SW·번들·로컬 브라우저까지 포함한다.
+브라우저는 `npx playwright install chromium firefox webkit`으로 준비한다.
 API 타입 변경 후 `npm run api:generate`, 일치 확인은 `npm run api:check`.
 
 작성창은 hydration과 초기 로컬 기록 읽기가 끝난 뒤 사용할 수 있다. 초기 사용 안내와
@@ -78,7 +84,7 @@ Windows 샌드박스의 연결·파일 생성 제약은 테스트 실패와 구�
 
 통합 작업은 API 부트스트랩이 성공하고 Compose 시작을 시도한 경우에만 실패 시 Docker 로그를 수집하고 스택을 종료합니다. 일부 서비스만 시작된 실패도 정리하며, 그 이전 실패에서는 환경 파일이 없는 상태로 Compose를 실행하지 않습니다. Playwright 통합 보고서는 테스트 단계가 실패했을 때만 업로드합니다.
 
-일시적인 CDN·다운로드 장애에 대비해 Playwright 브라우저 설치는 30초 간격으로 최대 세 번 시도합니다. TLS 인증서 검증은 계속 사용하며, 모든 시도가 실패하면 CI 작업도 실패합니다.
+**릴리스 이후 운영 변경:** `main`은 일시적인 CDN·다운로드 장애에 대비해 Playwright 브라우저 설치를 30초 간격으로 최대 세 번 시도합니다. TLS 인증서 검증은 계속 사용하며, 모든 시도가 실패하면 CI 작업도 실패합니다. v1.2.0 태그에서는 설치를 한 번 시도합니다.
 
 ### Actions 캐시 용량
 
@@ -97,6 +103,8 @@ CI는 다음 정책으로 캐시 증가를 제한합니다.
 클라이언트의 `.github/workflows/codeql.yml`은 `security-extended` 쿼리로 JavaScript/TypeScript와 GitHub Actions를 검사합니다. PR, `main` push, 매주 월요일 03:23(Asia/Seoul), 수동 실행 시 동작하며 앱 의존성 설치나 빌드는 실행하지 않습니다.
 
 `.github/dependabot.yml`은 `/web`의 npm, GitHub Actions, 루트 Dockerfile 이미지를 매주 월요일 09:00(Asia/Seoul)에 확인합니다. npm·Actions의 minor/patch 버전 업데이트는 묶고 major 업데이트는 분리합니다. 보안 업데이트는 저장소 설정에서 별도로 제어합니다. 업데이트 PR은 검토·검증 후 병합합니다.
+
+**릴리스 이후 운영 변경:** `main`은 `@types/node`, Docker의 `node`, 모든 GitHub Actions의 Dependabot major 업데이트를 무시하며 런타임·러너 호환성을 검토해 수동 갱신합니다. PR #10은 `main`의 Vitest를 **5.0.5**로 올리지만 v1.2.0 릴리스 lockfile은 **4.1.11**을 유지합니다.
 
 `.github/workflows/dependency-review.yml`은 모든 PR에서 의존성 변경으로 추가되는 moderate 이상 알려진 취약점을 검사하고 발견 시 실패합니다. runtime·development·unknown 범위를 모두 포함합니다. 기존 라이선스 검사는 기본 CI에서 계속 수행합니다.
 
