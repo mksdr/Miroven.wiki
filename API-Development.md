@@ -2,7 +2,7 @@
 
 **English** · [한국어](API-Development.ko)
 
-Applies to Miroven-API **0.1.0**, independently of client v1.2.0. Paths/commands on this page are relative to the API checkout unless stated otherwise. Requires Python 3.12, PostgreSQL, SMTP, Node.js/npm for contract tooling, and Docker Compose with a Linux engine for container development.
+The API and client have independent release cycles. Paths/commands on this page are relative to the API checkout unless stated otherwise. Requires Python 3.12, PostgreSQL, SMTP, Node.js/npm for contract tooling, and Docker Compose with a Linux engine for container development.
 
 ## Development stack
 
@@ -52,11 +52,13 @@ uv run python scripts/test_local_postgres.py
 
 ## Checks and generated contracts
 
+For the current API, apply its full Alembic `head` before serving traffic; the supplied Compose migration service does this automatically. `0004_attachments` is the multi-photo minimum, while `0005_subscriptions` adds tables used by current account/limit queries. Do not stop at the attachment revision when deploying the current server. See [administrator and subscription operations](API-Operations#subscriptions-and-administrator-operations).
+
 ```sh
 uv sync --locked
 uv run pytest -q
-uv run ruff check app scripts tests migrations
-uv run ruff format --check app scripts tests migrations
+uv run ruff check app scripts tests migrations deploy/truenas/manage.py
+uv run ruff format --check app scripts tests migrations deploy/truenas/manage.py
 uv run python scripts/export_openapi.py --check
 npm ci
 npm run typecheck
@@ -90,3 +92,13 @@ See [deployment](API-Deployment), [operations](API-Operations), and [validation 
 The API workflow uses `pull_request_target` so fork and Dependabot PR snapshots can be submitted with `contents: write`. The snapshot job downloads only `uv.lock` through GitHub's Contents API and runs the UvLock detector; it never checks out PR code, installs packages, or runs PR scripts. Keep this boundary when editing the workflow. The review job has only `contents: read`; no PAT or additional secret is needed. Snapshot submission errors or an empty detection fail the workflow. The detector downloads the upstream Component Detection binary at runtime, so network access is required.
 
 Merge the files into the default branch, enable dependency graph, Dependabot alerts and security updates in **Settings → Advanced Security** (or **Code security**), and use CodeQL advanced setup, disabling any existing default setup. The first `pull_request_target` run is available after the workflow exists on the base branch. Confirm snapshots and alerts under Security and inspect the first Actions runs. To enforce merge blocking, require `Dependency Review` and CodeQL analysis checks in the `main` branch ruleset after they have run; configure code scanning merge protection for blocking by alert severity. Successful CodeQL execution alone does not mean there are no findings. These repository settings are separate from the committed files.
+
+## Commit policy and automated releases
+
+The contribution policy requires Conventional Commit PR titles and squash merge messages. Follow [CONTRIBUTING](https://github.com/mksdr/Miroven-API/blob/main/CONTRIBUTING.md) and the bilingual [release guide](https://github.com/mksdr/Miroven-API/blob/main/.github/RELEASING.md). API and client versions remain independent. Product versions do not automatically change API routes, wire formats or migrations.
+
+Release Please reads version state and the first-run comparison ref from `.release-please-manifest.json` and `release-please-config.json`. It updates project/package/lock metadata, FastAPI version and generated OpenAPI info.version together; existing `uv sync --locked` and exporter/type checks remain required. The request/response schemas are unaffected by a version-only update. Review nonconventional commits manually in the first release notes; see the repository release guide for bootstrap history.
+
+Release PR merging creates a draft GitHub Release and a stable tag using a repository-scoped GitHub App token. Existing tag CI must pass **verify** and **compose-smoke**, publish the GHCR image, and upload its immutable `deployment.json` before the draft is published. Release notes are preserved. Successful publication reruns validate and retain existing artifacts; incomplete published releases fail instead of being overwritten. A failed upload leaves a draft and can be retried. TrueNAS continues to consume published stable releases with descriptors.
+
+The new **Commit and release policy** workflow runs dependency-free Python 3.12 title/version checks and publisher failure-path tests. App configuration, squash settings, tag protection and required checks need separate GitHub activation; automatic release-PR merging is initially disabled. Source files do not prove those settings or actual registry/TrueNAS operation. See the release guide for activation and recovery.

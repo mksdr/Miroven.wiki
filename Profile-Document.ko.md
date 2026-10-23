@@ -2,8 +2,6 @@
 
 [English](Profile-Document) · **한국어**
 
-Miroven 클라이언트 v1.2.0 기준입니다.
-
 
 [문서 안내](Home.ko)
 

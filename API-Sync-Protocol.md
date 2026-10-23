@@ -2,7 +2,9 @@
 
 **English** · [한국어](API-Sync-Protocol.ko)
 
-Miroven-API 0.1.0 sync contract. Exact request/response schemas are defined by `contracts/openapi.json` in the API checkout. All routes below have prefix `/api/v1`. Ownership comes from session cookies; mutations require Origin and `X-CSRF-Token`, not a body user ID.
+Miroven-API synchronization contract. Exact request/response schemas are defined by `contracts/openapi.json` in the API checkout. All routes below have prefix `/api/v1`. Ownership comes from session cookies; mutations require Origin and `X-CSRF-Token`, not a body user ID.
+
+Deploy the current API with its full Alembic `head`, including `0005_subscriptions` for effective quota queries. `0004_attachments` describes the multi-photo minimum, not the full current schema.
 
 ## Envelopes
 
@@ -85,10 +87,10 @@ Deploy server migration `0004_attachments` before the client. `entry_blobs`, `ch
 
 `POST /blobs?blob_id=<UUID>&entry_id=<UUID>&revision=1` streams ciphertext with `Content-Type: application/octet-stream`. Response: `{blob_id, entry_id, revision, size, sha256}`.
 
-- Authenticate, then release the DB connection before receiving the body. Spool beyond 64 KiB to a temporary file. Default transfer deadline is thirty seconds and maximum file size 4 MiB.
+- Authenticate, then release the DB connection before receiving the body. Spool beyond 64 KiB to a temporary file. Default transfer deadline is thirty seconds. The per-file limit is the effective account `blob_max_bytes` (Free default 4 MiB, Pro default 16 MiB); see [subscription limits](API-Operations#subscriptions-and-administrator-operations).
 - Revalidate the session after upload; logout/account deletion during transfer prevents storage.
 - Same blob ID, bytes, entry, and revision returns the same response. Different data/metadata returns 409 `blob_mismatch`. Generate storage keys server-side, never from user paths.
-- Default account storage is 100 MiB including reservations/unlinked files; excess returns 409 `storage_limit`.
+- Default Free account storage is 100 MiB including reservations/unlinked files; Pro limits and active account overrides can differ. Use the effective limits from `/account/usage`; excess returns 409 `storage_limit`.
 - State: `pending → ready → linked`. Commit the pending reservation before external writes, preserving traceability/retry after failure. A successful entry push links it.
 - `GET /blobs/{blob_id}` serves owner-authorized linked files only. Pending/ready/cross-account files return 404; size/SHA-256 mismatch or storage errors return 503.
 
@@ -98,7 +100,7 @@ Local storage uses temporary write, fsync, and exclusive hard link on a persiste
 
 The mail worker runs hourly cleanup in bounded batches, skipping busy user locks until next time. Remove expired snapshots/copies; prune only the expired contiguous history prefix and update `floor` in the same transaction without skipping fresh changes. After a default 24-hour grace period, delete only files unreferenced by current entries, history, or valid snapshots. Failed external deletion retains DB metadata for retry; reservation keys also track abandoned local temporary writes.
 
-The default journal quota is 10,000 per account including tombstones but excluding profile. Long-term compaction of tombstones/idempotent results is not implemented. Back up DB and blobs together; restoring one alone can mismatch photos and entries. See [operations](API-Operations).
+The default Free journal quota is 10,000 per account including tombstones but excluding profile. Pro and active account overrides use their effective `entry_limit`. Long-term compaction of tombstones/idempotent results is not implemented. Back up DB and blobs together; restoring one alone can mismatch photos and entries. See [operations](API-Operations).
 
 For S3 set `MIROVEN_STORAGE_BACKEND=s3`, `MIROVEN_S3_BUCKET`, `MIROVEN_S3_REGION`, and optionally `MIROVEN_S3_ENDPOINT_URL` for compatible providers. Supply access/secret together or use the SDK IAM credential chain. The API does not create buckets or configure public policies. Grant GetObject/PutObject/DeleteObject for the server prefix; keep the bucket private. Verify `If-None-Match` and SDK request compatibility with the real provider. Changing backend/bucket/prefix does not migrate existing files.
 

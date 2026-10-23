@@ -2,7 +2,7 @@
 
 **English** · [한국어](Architecture.ko)
 
-Client v1.2.0 separates account authentication from local vault encryption. Miroven owns editing, search, photo conversion, encryption/decryption, IndexedDB, PIN locking, and encrypted backups. Miroven-API owns email codes, sessions, encrypted key envelopes, sync, blob storage, cleanup, and quotas. PostgreSQL and blob storage hold authentication/sync metadata and ciphertext. Miroven-Web serves product information and policies without handling the vault.
+The client separates account authentication from local vault encryption. Miroven owns editing, search, photo conversion, encryption/decryption, IndexedDB, PIN locking, and encrypted backups. Miroven-API owns email codes, sessions, encrypted key envelopes, sync, blob storage, cleanup, and quotas. PostgreSQL and blob storage hold authentication/sync metadata and ciphertext. Miroven-Web serves product information and policies without handling the vault.
 
 The API does not receive plaintext entries, photos, recovery codes, or PINs. It can observe email addresses, access/change times, identifiers, and ciphertext sizes.
 

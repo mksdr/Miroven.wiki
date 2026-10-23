@@ -2,7 +2,7 @@
 
 **English** · [한국어](API-Operations.ko)
 
-For Miroven-API 0.1.0. Default storage is PostgreSQL plus a local blob volume. Commands run from the API checkout with `.env.production` and `compose.production.yaml`; replace the Compose filename with `compose.api.yaml` for API-only deployment. See [deployment](API-Deployment).
+Default storage is PostgreSQL plus a local blob volume. Commands run from the API checkout with `.env.production` and `compose.production.yaml`; replace the Compose filename with `compose.api.yaml` for API-only deployment. See [deployment](API-Deployment).
 
 ## Account deletion contract
 
@@ -24,11 +24,36 @@ DB errors/process termination roll back and release jobs for another worker; job
 
 ## Usage, logging, and monitoring
 
-`GET /api/v1/account/usage` returns `storage_bytes`, `storage_limit_bytes`, `entries`, `entry_limit`, and `blob_max_bytes`. Reserved/unlinked uploads and old photos retained by history/snapshots count toward bytes. Entry counts include tombstones. Lowering quotas never deletes existing data; user locks serialize reservations/new entries, and idempotent retries do not double-charge. Vault/authentication data and DB size are not blob usage.
+`GET /api/v1/account/usage` returns `storage_bytes`, `storage_limit_bytes`, `entries`, `entry_limit`, `blob_max_bytes`, effective `plan`, `subscription_status`, `current_period_end`, and `cancel_at_period_end`. Limits are the effective per-account values, including active overrides. Reserved/unlinked uploads and old photos retained by history/snapshots count toward bytes. Entry counts include tombstones. Lowering quotas never deletes existing data; user locks serialize reservations/new entries, and idempotent retries do not double-charge. Vault/authentication data and DB size are not blob usage.
 
 Use the image's `python -m app.server` entry point, which logs only request ID, HTTP method, route template, and status. It excludes raw URL/query, blob UUID, bodies, email, codes, cookies, headers, exception messages, tracebacks, and raw SQLAlchemy/SMTP errors. Worker errors expose class names only. Direct uvicorn execution bypasses this setup. Production nginx/Caddy raw access/error logs are disabled. Development Mailpit retains plaintext emails and must not ship in production.
 
 Monitor container state/restarts, readiness, HTTP 5xx/429, free disk, oldest pending job `available_at`, failed deletion jobs, last successful backup, and restore drills. Do not expose DB/API ports outside the proxy or print personal information during manual diagnosis.
+
+## Subscriptions and administrator operations
+
+Current default limits in `app/config.py` are:
+
+| Effective plan | Blob storage | Journal entries, including tombstones | Per encrypted file |
+| --- | --- | --- | --- |
+| Free | 100 MiB | 10,000 | 4 MiB |
+| Pro | 5 GiB | 100,000 | 16 MiB |
+
+Operators can configure Free limits with `MIROVEN_STORAGE_QUOTA_BYTES`, `MIROVEN_MAX_ENTRIES`, `MIROVEN_BLOB_MAX_BYTES`, and Pro limits with the corresponding `MIROVEN_PRO_...` settings. Pro uses at least the configured Free limits. Per-account storage/entry overrides apply only while entitlement is active; there is no per-account file-size override. Use the returned limits rather than inferring quotas from the plan name. The profile is excluded from entry counts; encrypted document payloads are not blob usage. Lower limits never delete existing content.
+
+`app/subscriptions.py` evaluates entitlements at request time. `active`, `trialing`, and `past_due` retain entitlement until a supplied period end; `canceled` retains it only with a future period end. An elapsed period end or explicit `expired` status removes entitlement, returns Free limits, and stops applying overrides. `cancel_at_period_end` alone does not end entitlement early. No payment checkout, provider billing integration or automatic charge collection is implemented.
+
+Set `MIROVEN_ADMIN_EMAILS` to a comma-separated administrator allowlist and restart the API to apply configuration. An empty list disables `GET /admin` with 404. Open `/admin` on the API origin and authenticate using the ordinary email-code/session flow; initial signup still obeys the domain/local-part policy. The HTML page itself grants no privilege: each administrator API requires an allowlisted signed-in account, and mutations also require Origin and CSRF checks. Keep the website and preview origins outside credential CORS.
+
+| Operation | Route |
+| --- | --- |
+| Metadata/usage/subscription statistics | `GET /api/v1/admin/stats` |
+| Search/filter/paginate accounts | `GET /api/v1/admin/users` |
+| Account metadata and effective limits | `GET /api/v1/admin/users/{user_id}` |
+| Set subscription and quota overrides | `PUT /api/v1/admin/users/{user_id}/subscription` |
+| Retry a failed account deletion | `POST /api/v1/admin/deletions/{deletion_id}/retry` |
+
+The subscription PUT sets `plan`, `status`, optional period boundaries, `cancel_at_period_end`, storage/entry overrides, `provider` and `note`. It replaces those fields: omitted optional values reset to null/defaults rather than preserving old values. Read the existing account detail before editing; use `contracts/openapi.json` for exact constraints. Deletion retry accepts only a failed task, resetting its attempts and schedule; it does not restore the account. Statistics and user search expose emails and operational metadata to administrators, never decrypted journal/profile content or photos. Restrict access and keep those responses out of shared logs.
 
 ## Paired DB and local-blob backup
 
@@ -74,7 +99,7 @@ Ledger application blocks restored accounts, revokes sessions, and recreates del
 
 1. Record image digests, schema revision, and environment. Export the latest deletion ledger, create a stopped-service backup, and verify it.
 2. Stop traffic and API/workers. Set new image tags in the environment; retain the DB.
-3. Run `docker compose --env-file .env.production -f compose.production.yaml run --rm --no-deps migrate`, require exit zero, then `up -d --wait` with the same configuration.
+3. Run `docker compose --env-file .env.production -f compose.production.yaml run --rm --no-deps migrate` to apply the selected API source's full Alembic `head`, require exit zero, then `up -d --wait` with the same configuration. Attachment support alone is not the complete current schema; account/limit queries also require `0005_subscriptions`.
 4. Check internal readiness/integrity, login, entry/photo decryption, and deletion status before opening traffic. Stop new-version writers on failure.
 5. Return to old images only if schema compatibility is confirmed. Never automatically perform destructive downgrades. Otherwise restore the old image/backup pair to a new project and **reapply the latest deletion ledger**. Ordinary writes after the backup can be lost; communicate the recovery point.
 

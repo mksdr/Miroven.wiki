@@ -2,7 +2,7 @@
 
 **English** · [한국어](API-Deployment.ko)
 
-Miroven-API remains version 0.1.0; the client is v1.2.0. Configure domains, database, SMTP, storage, and limits through environment/Compose settings. Never publish live environment files or secrets. Commands run from the API checkout unless stated otherwise.
+The API and client are released independently. Configure domains, database, SMTP, storage, and limits through environment/Compose settings. Never publish live environment files or secrets. Commands run from the API checkout unless stated otherwise.
 
 ## Production configuration
 
@@ -27,13 +27,13 @@ new locale-bearing mail jobs are translated; old workers remain compatible but s
 Upgrade every API replica before relying on signup restrictions; old API code does not enforce them.
 No DB migration is introduced by this policy/localization change.
 
-Build the API image locally with `docker build -t miroven-api:0.1.0 .`. For integrated deployment, use the sibling Miroven checkout at [tag v1.2.0](https://github.com/mksdr/Miroven/tree/v1.2.0) and build the client with:
+Select compatible API/client tags or full commit SHAs and record both before building. In the API checkout, build a local example image with `docker build -t miroven-api:local .`. For integrated deployment, run this in the selected sibling Miroven checkout:
 
 ```sh
-docker build -t miroven-web:1.2.0 --build-arg NEXT_PUBLIC_APP_URL=https://journal.example.com --build-arg NEXT_PUBLIC_MIROVEN_API_URL=/api/v1 --build-arg NEXT_PUBLIC_WEBSITE_URL=https://www.example.com .
+docker build -t miroven-web:local --build-arg NEXT_PUBLIC_APP_URL=https://journal.example.com --build-arg NEXT_PUBLIC_MIROVEN_API_URL=/api/v1 --build-arg NEXT_PUBLIC_WEBSITE_URL=https://www.example.com .
 ```
 
-Set `MIROVEN_API_IMAGE` and `MIROVEN_WEB_IMAGE` to the images you actually built or their digests. The API examples still contain 0.1.0 defaults; explicitly select the 1.2.0 client image when using it. Example local tags do not imply a published registry image. Transfer images to the host as needed.
+Set `MIROVEN_API_IMAGE` and `MIROVEN_WEB_IMAGE` to the images you actually built or their digests. Replace example image values from the env templates; they do not select a compatible client/API pair automatically. These `:local` tags identify local build examples, not published registry images. For production, record and deploy immutable digests or operator-controlled versioned tags. Transfer images to the host as needed.
 
 Check persistent volumes, disk space, startup after reboot, and ports 80/443. On TrueNAS, separate the service IP/ports from its management UI if necessary. Back up DB and blobs together. Route public DNS/80/443 to Caddy; never expose DB/API ports directly. These examples use Caddy TLS. If adding a proxy/tunnel, configure ingress and trusted proxy scope and verify spoofed X-Forwarded-For cannot bypass limits (for TrueNAS 25.10 Custom App + Cloudflare Tunnel, `deploy/truenas/manage.py` and `deploy/truenas/*.env.example` are provided). Do not cache API responses in a CDN.
 
@@ -44,7 +44,7 @@ docker compose --env-file .env.production -f compose.api.yaml up -d --wait --wai
 docker compose --env-file .env.production -f compose.api.yaml exec api python scripts/check_integrity.py
 ```
 
-Expose only `/api/*` and check readiness internally. Restrict live env-file access to the operator. Apply migration `0004_attachments` before the multi-photo client. See [operations](API-Operations) for deletion ledgers, paired backup/restore, and upgrade/rollback, and [sync protocol](API-Sync-Protocol) for S3 constraints.
+Route `/api/*` and the optional administrator page `/admin` to the API as in the supplied Caddy configurations; check readiness internally. Restrict live env-file access to the operator. For the current API, apply its full Alembic `head` before serving traffic; the supplied Compose migration service does this automatically. `0004_attachments` is the multi-photo minimum, while `0005_subscriptions` adds tables used by current account/limit queries. Do not stop at the attachment revision when deploying the current server. See [operations](API-Operations) for deletion ledgers, paired backup/restore, and upgrade/rollback, and [sync protocol](API-Sync-Protocol) for S3 constraints.
 
 ## TrueNAS installer credentials and CodeQL review
 
