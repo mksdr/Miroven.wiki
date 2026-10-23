@@ -2,7 +2,7 @@
 
 **English** · [한국어](Backup-and-Restore.ko)
 
-Keep the **encrypted backup file and that vault's recovery code** separately. Email sign-in alone cannot decrypt a vault, and browser storage does not guarantee permanent retention. Applies to client v1.2.0 and backup format v1.
+Keep the **encrypted backup file and that vault's recovery code** separately. Email sign-in alone cannot decrypt a vault, and browser storage does not guarantee permanent retention. Backup format v1 is the compatibility contract.
 
 ## Export and import
 
@@ -23,4 +23,4 @@ Recovery-code spaces/hyphens are ignored. The code needs 40 secret characters pl
 
 ## Diagnostics
 
-Account diagnostics JSON includes app version, time, browser, language, theme, connectivity, counts of entries/photos/pending operations/conflicts, PIN/lock status, and storage estimates. It excludes entry text, photos, recovery codes, and keys. Metadata can still help identify someone: inspect it before sharing.
+Account diagnostics JSON includes app version, time, browser, language, theme, connectivity, entry count, count of entries with photos, pending-operation/conflict counts, PIN/lock status, and storage estimates. `entriesWithImageCount` counts each entry with at least one legacy `image` or current `images[]` photo once, not the total number of photos. Entry-derived counts are zero while the vault is locked. It excludes entry text, photos, recovery codes, and keys. Metadata can still help identify someone: inspect it before sharing.

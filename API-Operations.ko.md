@@ -2,7 +2,7 @@
 
 [English](API-Operations) · **한국어**
 
-Miroven-API **0.1.0** 기준입니다. 클라이언트 v1.2.0과 독립적으로 버전을 관리합니다.
+Miroven-API의 동작과 운영 계약을 설명합니다. API와 클라이언트는 독립적으로 릴리스합니다.
 
 
 기본 저장소는 PostgreSQL + 로컬 blob 볼륨이다. 설치·환경 변수는 [배포](API-Deployment.ko)를 따른다.
@@ -27,11 +27,36 @@ docker compose --env-file .env.production -f compose.production.yaml run --rm --
 
 ## 사용량과 관측
 
-`GET /api/v1/account/usage`는 계정의 `storage_bytes`, `storage_limit_bytes`, `entries`, `entry_limit`, `blob_max_bytes`를 반환한다. 파일 예약·미연결 파일·이력과 snapshot이 보존하는 과거 사진도 바이트에 포함한다. entry 수는 tombstone을 포함한다. 상한은 설정으로 관리하며 기존 상한을 낮춰도 데이터는 지우지 않는다. 신규 예약과 entry 생성은 사용자 잠금 안에서 검사한다. 기존 멱등 재시도는 quota를 중복 차감하지 않는다. 현재 금고·인증·DB 자체 크기는 blob quota에 포함하지 않는다.
+`GET /api/v1/account/usage`는 계정의 `storage_bytes`, `storage_limit_bytes`, `entries`, `entry_limit`, `blob_max_bytes`, 현재 적용 `plan`, `subscription_status`, `current_period_end`, `cancel_at_period_end`를 반환한다. 한도는 활성 계정별 재정의를 포함한 실제 적용 값이다. 파일 예약·미연결 파일·이력과 snapshot이 보존하는 과거 사진도 바이트에 포함한다. entry 수는 tombstone을 포함한다. 상한은 설정으로 관리하며 기존 상한을 낮춰도 데이터는 지우지 않는다. 신규 예약과 entry 생성은 사용자 잠금 안에서 검사한다. 기존 멱등 재시도는 quota를 중복 차감하지 않는다. 현재 금고·인증·DB 자체 크기는 blob quota에 포함하지 않는다.
 
 이미지의 기본 실행 명령 `python -m app.server`는 구조화된 허용 목록 로그만 출력한다. 요청 ID·HTTP method·route template·상태만 남기고 URL/query, blob UUID, 본문, 이메일, 코드, 쿠키, 헤더, 예외 메시지와 traceback은 제외한다. SQLAlchemy/SMTP 오류 원문도 출력하지 않는다. worker 오류는 클래스명만 출력한다. 직접 uvicorn을 실행하면 이 로그 설정을 우회하므로 운영에서는 이미지 기본 명령을 사용한다. 운영 nginx/Caddy의 요청·오류 원문 로그는 비활성화했다. 개발 Compose의 Mailpit은 메일 원문을 보유하므로 운영에 포함하지 않는다.
 
 모니터링 대상: 컨테이너 상태·재시작 횟수, API readiness, HTTP 5xx/429, 디스크 여유, 가장 오래된 pending 작업의 available_at, failed 삭제 작업 수, 마지막 성공 백업 시간, 복원 훈련 결과. 프록시 외부의 DB/API 포트는 공개하지 않는다. DB 관리·수동 진단 로그에 개인정보를 출력하지 않는다.
+
+## 구독과 관리자 운영
+
+`app/config.py`의 현재 기본 한도는 다음과 같다.
+
+| 적용 플랜 | blob 저장 공간 | 삭제 표시 포함 기록 수 | 암호화 파일당 |
+| --- | --- | --- | --- |
+| Free | 100 MiB | 10,000 | 4 MiB |
+| Pro | 5 GiB | 100,000 | 16 MiB |
+
+Free 한도는 `MIROVEN_STORAGE_QUOTA_BYTES`·`MIROVEN_MAX_ENTRIES`·`MIROVEN_BLOB_MAX_BYTES`, Pro 한도는 대응하는 `MIROVEN_PRO_...` 설정으로 관리한다. Pro에는 최소한 설정된 Free 한도가 적용된다. 계정별 저장 공간·기록 수 재정의는 이용 권한이 활성일 때만 적용하며 계정별 파일 크기 재정의는 없다. 플랜 이름으로 한도를 추정하지 말고 서버 응답을 사용한다. 프로필은 기록 수에서, 암호화 문서 payload는 blob 사용량에서 제외한다. 한도를 낮춰도 기존 콘텐츠는 지우지 않는다.
+
+`app/subscriptions.py`가 요청 시점에 이용 권한을 계산한다. `active`·`trialing`·`past_due`는 지정된 기간 종료 전까지, `canceled`는 미래 종료일이 있을 때만 권한을 유지한다. 기간 종료 또는 명시적 `expired`는 권한을 종료하고 Free 한도를 반환하며 계정별 재정의도 적용하지 않는다. `cancel_at_period_end`만으로 조기 종료하지 않는다. 결제 화면·외부 결제 제공업체 연동·자동 청구는 구현하지 않았다.
+
+`MIROVEN_ADMIN_EMAILS`에 쉼표로 구분한 관리자 이메일을 설정하고 API를 재시작한다. 목록이 비어 있으면 `GET /admin`은 404로 비활성화된다. API origin의 `/admin`에서 일반 이메일 코드·세션 방식으로 인증하며 최초 가입에는 도메인·local-part 정책도 적용한다. HTML 페이지 자체는 권한을 주지 않는다. 관리자 API마다 허용 목록에 포함된 로그인 계정을 검사하고 상태 변경은 Origin·CSRF도 검사한다. 홈페이지·미리보기 origin에 credential CORS를 열지 않는다.
+
+| 작업 | 경로 |
+| --- | --- |
+| 운영 메타데이터·사용량·구독 통계 | `GET /api/v1/admin/stats` |
+| 계정 검색·필터·페이지 조회 | `GET /api/v1/admin/users` |
+| 계정 메타데이터·실제 적용 한도 | `GET /api/v1/admin/users/{user_id}` |
+| 구독·사용 한도 재정의 | `PUT /api/v1/admin/users/{user_id}/subscription` |
+| 실패한 계정 삭제 재시도 | `POST /api/v1/admin/deletions/{deletion_id}/retry` |
+
+구독 PUT은 `plan`·`status`·선택적 기간 시작/종료·`cancel_at_period_end`·저장 공간/기록 수 재정의·`provider`·`note`를 설정한다. 해당 필드를 교체하므로 생략한 선택 값은 기존 값 보존이 아닌 null/기본값으로 초기화한다. 변경 전 계정 상세를 읽고 정확한 제약은 `contracts/openapi.json`을 확인한다. 삭제 재시도는 실패한 작업만 받아 시도 횟수·실행 시각을 초기화하며 계정을 복구하지 않는다. 관리자 통계·검색은 이메일과 운영 메타데이터를 노출하지만 복호화된 기록·프로필·사진은 제공하지 않는다. 접근을 제한하고 응답을 공유 로그에 남기지 않는다.
 
 ## DB와 파일을 한 쌍으로 백업
 
@@ -70,6 +95,8 @@ docker compose --env-file .env.production -f compose.production.yaml -p miroven-
 위 stdin 예시는 POSIX 셸이다. PowerShell에서는 `Get-Content -Raw deletion-ledger.json | docker compose ... run --rm --no-deps -T worker python scripts/deletion_ledger.py apply`를 사용한다. apply는 이전 DB의 해당 계정을 차단하고 세션을 폐기하며 삭제 작업을 재생성한다. worker를 실행해 원장 대상 삭제가 모두 complete인지 확인한 후 migrate/readiness·메일·로그인·두 기기 복호화를 검증하고 외부 트래픽을 연결한다. 복원 실패 시 서비스는 자동 시작하지 않는다. 부분 복원 볼륨은 진단용으로 격리하고 새 빈 project로 다시 시도한다.
 
 ## 업그레이드·되돌리기
+
+현재 API는 트래픽을 열기 전에 Alembic `head` 전체를 적용한다. 제공 Compose의 migrate 서비스가 이를 자동 실행한다. `0004_attachments`는 다중 사진의 최소 요구이고 `0005_subscriptions`는 현재 계정·한도 조회에 필요한 테이블을 추가하므로 현재 서버를 첨부 파일 revision까지만 적용해 배포하지 않는다.
 
 1. 현재 이미지 digest, schema revision, env를 기록하고 최신 삭제 원장을 export한다. 서비스 정지 백업을 만든 뒤 verify한다.
 2. 외부 트래픽을 중지하고 API/worker를 정지한다. 새 이미지 태그를 env에 적용한다. DB는 유지한다.

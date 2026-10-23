@@ -2,7 +2,7 @@
 
 **English** · [한국어](API-Validation.ko)
 
-Scope of the documented Miroven-API 0.1.0 behavior, not a certification or a new test run. Historical test counts, measurements, and implementation phases are not maintained here.
+Scope of the documented Miroven-API behavior, not a certification or a new test run. Historical test counts, measurements, and implementation phases are not maintained here.
 
 ## Existing evidence and limits
 

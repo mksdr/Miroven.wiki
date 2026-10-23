@@ -2,8 +2,6 @@
 
 [English](Dependency-Licenses) · **한국어**
 
-Miroven 클라이언트 v1.2.0 기준입니다.
-
 
 `web/`에서 `npm run check:licenses`를 실행합니다. CI의 `verify:full`에서도 실행하며,
 GitHub Actions 경고와 `license-verification` 아티팩트에 결과가 남습니다.

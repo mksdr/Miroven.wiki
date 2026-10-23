@@ -2,7 +2,9 @@
 
 **English** · [한국어](Image-Processing.ko)
 
-Client v1.2.0 converts JPEG, PNG, WebP, HEIC, and HEIF to WebP on-device. It does not send originals to a conversion server. Inputs larger than 2 MiB are allowed, but the final WebP must be at most **2,000,000 bytes**.
+The client converts JPEG, PNG, WebP, HEIC, and HEIF to WebP on-device. It does not send originals to a conversion server. Inputs larger than 2 MiB are allowed, but the final WebP must be at most **2,000,000 bytes**.
+
+Resolve codec package versions from `web/package-lock.json`; declarations are in `web/package.json`.
 
 ## Input and output rules
 
@@ -18,13 +20,13 @@ Client v1.2.0 converts JPEG, PNG, WebP, HEIC, and HEIF to WebP on-device. It doe
 
 ## WebP fallback
 
-WebP display support and Canvas encoding support are different. Inspect the actual `toBlob` MIME type. If Canvas returns PNG, lazily load `@jsquash/webp` 1.5.0 and encode resized pixels using WebAssembly in a dedicated Worker. Apply the same size/quality limits, validate RIFF/WebP signatures, and terminate the Worker afterward.
+WebP display support and Canvas encoding support are different. Inspect the actual `toBlob` MIME type. If Canvas returns PNG, lazily load `@jsquash/webp` and encode resized pixels using WebAssembly in a dedicated Worker. Apply the same size/quality limits, validate RIFF/WebP signatures, and terminate the Worker afterward.
 
 CSP needs `'wasm-unsafe-eval'` for WebAssembly, without JavaScript `'unsafe-eval'` or `'unsafe-inline'`. Apply generated `out/_headers` on the host. Encoder code/WASM may require a connection on first use or after an offline restart. Report loading/execution failures so users can retry.
 
 ## HEIC/HEIF fallback
 
-Detect HEIF from MIME, case-insensitive `.heic`/`.heif`, or `ftyp` brands. Try native browser decoding first, then lazily load `heic-to/csp` 1.5.2 in an on-device Worker. Ordinary JPEG/PNG/WebP inputs do not load it. Use the first image returned by the library; this does not promise full multi-image, video, Live Photo, or HEIF codec support. Invalid/unsupported files produce an error.
+Detect HEIF from MIME, case-insensitive `.heic`/`.heif`, or `ftyp` brands. Try native browser decoding first, then lazily load `heic-to/csp` in an on-device Worker. Ordinary JPEG/PNG/WebP inputs do not load it. Use the first image returned by the library; this does not promise full multi-image, video, Live Photo, or HEIF codec support. Invalid/unsupported files produce an error.
 
 The host must honor `worker-src 'self' blob:` from `public/_headers`. First fallback use needs the decoder assets; offline restart behavior and physical-device support require separate verification.
 

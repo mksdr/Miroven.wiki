@@ -2,9 +2,9 @@
 
 [English](Self-Hosting) · **한국어**
 
-Miroven 클라이언트 v1.2.0 기준입니다. API와 홈페이지는 별도 버전으로 관리합니다.
+클라이언트는 정적 파일로 빌드합니다. API와 홈페이지는 독립적으로 릴리스합니다.
 
-빌드 소스는 고정되지 않은 `main` 대신 [v1.2.0 태그](https://github.com/mksdr/Miroven/tree/v1.2.0)를 사용합니다. Node.js 22.13 이상·npm이 필요하며 CI·Docker는 Node.js 24.22.1(`node:24.22.1-bookworm-slim`)을 사용합니다. 별도 릴리스 작업 폴더 준비는 [개발 안내](Client-Development.ko)를 참고하세요.
+클라이언트·API 호환성을 확인한 태그 또는 전체 커밋 SHA를 선택해 빌드하고 소스 ref를 기록합니다. 고정하지 않은 `main`을 릴리스 소스로 간주하지 않습니다. 지원 런타임은 `web/package.json`, 실제 CI·Docker 런타임은 `.github/workflows/ci.yml`·`Dockerfile`에서 확인합니다. 소스·도구 준비는 [개발 안내](Client-Development.ko)를 참고하세요.
 
 ## 자체 호스팅 설정
 
@@ -35,7 +35,7 @@ Miroven의 `web/`에서 `npm ci`, `npm run build`를 실행하고 `out/`을 배�
 Docker는 Miroven 루트에서 빌드합니다. 아래 태그는 직접 만드는 로컬 이미지의 예시이며 공개 레지스트리 이미지를 의미하지 않습니다.
 
 ```sh
-docker build -t miroven-client:1.2.0 --build-arg NEXT_PUBLIC_APP_URL=https://journal.example.com --build-arg NEXT_PUBLIC_MIROVEN_API_URL= --build-arg NEXT_PUBLIC_WEBSITE_URL=https://www.example.com .
+docker build -t miroven-client:local --build-arg NEXT_PUBLIC_APP_URL=https://journal.example.com --build-arg NEXT_PUBLIC_MIROVEN_API_URL= --build-arg NEXT_PUBLIC_WEBSITE_URL=https://www.example.com .
 ```
 
-서버 설치·DB/worker·운영 백업은 Miroven-API의 [API 배포](API-Deployment.ko), [API 운영](API-Operations.ko)를 따릅니다. 다중 사진 클라이언트 배포 전에 서버 migration `0004_attachments`를 적용합니다. 로컬 통합 개발은 [개발 안내](Client-Development.ko)를 참고하세요.
+서버 설치·DB/worker·운영 백업은 Miroven-API의 [API 배포](API-Deployment.ko), [API 운영](API-Operations.ko)를 따릅니다. 다중 사진에는 서버 migration `0004_attachments`가 필요하며 현재 API 배포에는 계정·한도 조회용 `0005_subscriptions`를 포함한 Alembic `head` 전체를 적용합니다. 로컬 통합 개발은 [개발 안내](Client-Development.ko)를 참고하세요.

@@ -2,10 +2,12 @@
 
 [English](API-Sync-Protocol) · **한국어**
 
-Miroven-API **0.1.0** 기준입니다. 클라이언트 v1.2.0과 독립적으로 버전을 관리합니다.
+Miroven-API의 동작과 운영 계약을 설명합니다. API와 클라이언트는 독립적으로 릴리스합니다.
 
 
 현재 서버·클라이언트의 동기화 계약. 요청·응답 전체 타입은 `contracts/openapi.json` (API 소스의 기준 명세)가 기준이다.
+
+현재 API는 실제 적용 한도 조회용 `0005_subscriptions`를 포함한 Alembic `head` 전체를 적용해 배포한다. `0004_attachments`는 다중 사진의 최소 요구이지 현재 전체 스키마가 아니다.
 
 ## 경계와 형식
 
@@ -99,14 +101,14 @@ key AAD:     private-journal:sync:{entry|blob}:data-key:{id}:v1
 
 ## 파일 업로드와 보관
 
-서버와 DB migration `0004_attachments`를 먼저 배포하고 앱을 배포한다. `entry_blobs`, `change_blobs`, `snapshot_blobs`가 복합 외래 키로 소유자와 파일 참조를 보존한다. 변경 이력 또는 활성 스냅샷이 참조하는 사진은 정리하지 않는다. 첨부 파일 상한은 기존 장당 4 MiB이며 계정 quota는 모든 파일의 합에 적용한다. v2 데이터·이력·스냅샷이 있으면 마이그레이션 downgrade를 거부하므로 이전 버전 복귀에는 배포 전 백업 복원이 필요하다.
+서버와 DB migration `0004_attachments`를 먼저 배포하고 앱을 배포한다. `entry_blobs`, `change_blobs`, `snapshot_blobs`가 복합 외래 키로 소유자와 파일 참조를 보존한다. 변경 이력 또는 활성 스냅샷이 참조하는 사진은 정리하지 않는다. 첨부 파일 상한은 계정의 실제 적용 `blob_max_bytes`이며 Free 기본 4 MiB, Pro 기본 16 MiB다. 계정 quota는 모든 파일의 합에 적용하고 활성 계정별 재정의도 반영한다. v2 데이터·이력·스냅샷이 있으면 마이그레이션 downgrade를 거부하므로 이전 버전 복귀에는 배포 전 백업 복원이 필요하다.
 
 `POST /blobs?blob_id=<UUID>&entry_id=<UUID>&revision=1`에 `Content-Type: application/octet-stream`으로 암호문 바이트를 전송한다. 응답은 `{blob_id, entry_id, revision, size, sha256}`다.
 
-- 업로드를 먼저 인증하고 DB 연결을 반환한 뒤 body를 받는다. 64 KiB 메모리 spool을 넘는 바이트는 임시 파일에 보관한다. 본문 전송은 30초, 기본 파일 상한은 4 MiB다.
+- 업로드를 먼저 인증하고 DB 연결을 반환한 뒤 body를 받는다. 64 KiB 메모리 spool을 넘는 바이트는 임시 파일에 보관한다. 본문 전송은 30초이며 파일 상한은 `/account/usage`의 실제 적용 `blob_max_bytes`다(Free 기본 4 MiB, Pro 기본 16 MiB). [구독·관리자 운영](API-Operations.ko#구독과-관리자-운영)을 참고한다.
 - 본문을 받은 후 다시 세션을 검증한다. 업로드 도중 로그아웃·계정 삭제가 일어나면 저장을 진행하지 않는다.
 - 동일한 blob ID·바이트·entry·revision의 재시도는 같은 응답을 반환한다. 다른 내용이나 메타데이터는 409 `blob_mismatch`다. 파일 키는 서버가 생성하며 사용자 입력 경로를 사용하지 않는다.
-- 기본 저장 한도는 계정당 100 MiB다. 예약 중이거나 아직 연결하지 않은 파일도 포함한다. 한도 초과는 409 `storage_limit`다.
+- Free 기본 저장 한도는 계정당 100 MiB이며 Pro·활성 재정의에 따라 달라진다. 예약 중이거나 아직 연결하지 않은 파일도 포함한다. 한도 초과는 409 `storage_limit`다.
 - 상태는 `pending → ready → linked`다. 외부 저장소를 쓰기 전에 pending 예약을 DB에 commit하므로 중간 실패 후에도 추적·재시도가 가능하다. 실제 기록 push와 함께 linked가 된다.
 - `GET /blobs/{blob_id}`는 소유자가 확인된 linked 파일만 내려준다. pending·ready 및 다른 계정의 파일은 404다. 바이트 수와 SHA-256이 다르거나 저장소에 문제가 있으면 503을 반환한다.
 
@@ -121,7 +123,7 @@ key AAD:     private-journal:sync:{entry|blob}:data-key:{id}:v1
 - 기본 24시간 유예 이후, 현재 기록·변경 이력·유효 스냅샷 어느 곳에서도 참조하지 않는 파일만 정리한다.
 - 외부 파일 삭제가 실패하면 DB 메타데이터를 남겨 다음 회차에 재시도한다. 중단된 로컬 임시 쓰기도 예약 키를 기준으로 정리한다.
 
-초기 한도는 프로필을 제외하고 tombstone을 포함해 계정당 10,000개 저널 entry다. tombstone·멱등 기록의 장기 압축은 미구현이며 계정 삭제·백업은 [운영](API-Operations.ko)을 따른다. DB와 파일 볼륨을 함께 보존·백업해야 하며 한쪽만 복구하면 기록과 사진이 불일치할 수 있다.
+Free 기본 한도는 프로필을 제외하고 tombstone을 포함해 계정당 10,000개 저널 entry이며 Pro·활성 재정의는 실제 적용 `entry_limit`을 사용한다. tombstone·멱등 기록의 장기 압축은 미구현이며 계정 삭제·백업은 [운영](API-Operations.ko)을 따른다. DB와 파일 볼륨을 함께 보존·백업해야 하며 한쪽만 복구하면 기록과 사진이 불일치할 수 있다.
 
 ## S3 설정과 검증 범위
 

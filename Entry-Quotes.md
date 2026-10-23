@@ -2,7 +2,7 @@
 
 **English** · [한국어](Entry-Quotes.ko)
 
-Client v1.2.0 stores a reference to one earlier entry per entry. Quoting attaches a card in the composer without discarding current text/photos. An entry may contain only a quote. Finish or cancel an existing edit first. Quoting from search clears filters and returns to the journal composer. Removing a quote does not modify its source.
+The client stores a reference to one earlier entry per entry. Quoting attaches a card in the composer without discarding current text/photos. An entry may contain only a quote. Finish or cancel an existing edit first. Quoting from search clears filters and returns to the journal composer. Removing a quote does not modify its source.
 
 Saving a new entry clears the composer text and quote. Stored draft cleanup finishes before the saved entry appears in the feed; a cleanup failure is reported separately from a failed entry save. A delayed draft restore cannot repopulate text after the composer has been edited or reset. Failed entry saves preserve the text and quote for retry.
 
@@ -28,4 +28,4 @@ The quote is a live reference, not a frozen copy. Editing the source updates its
 - In this client's save API, omitting the field preserves the quote; explicitly passing `undefined` removes it.
 - Older clients may omit the relationship on remote edit; update devices together when editing quoted entries.
 
-Frozen source copies, multiple simultaneous quotes, source search in the composer, and reverse-reference lists are outside this version's scope.
+Frozen source copies, multiple simultaneous quotes, source search in the composer, and reverse-reference lists are outside the implemented scope.

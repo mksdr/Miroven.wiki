@@ -2,21 +2,19 @@
 
 [English](Client-Development) · **한국어**
 
-Miroven 클라이언트 v1.2.0 기준입니다.
-
 
 작업 폴더는 `Miroven/`, 웹은 `web/`, API는 형제 `Miroven-API/`에 둔다.
 Node 22.13 이상·npm이 필요하며 통합 실행에는 Docker Compose Linux 엔진을 사용한다.
 
-CI와 Docker 빌드는 Node.js **24.22.1**을 사용하며 개발 환경의 최소 지원 버전은 Node.js 22.13으로 유지합니다. Docker 빌드 단계는 `node:24.22.1-bookworm-slim`을 사용하고 최종 이미지는 Nginx로 정적 파일을 제공합니다. 두 CI 작업은 setup-node 자동 캐시를 끄고 Node 24 키를 사용하는 기존 수동 캐시 정책을 유지합니다. JavaScript Action은 Node 24 런타임을 사용하며 Actions Runner 2.327.1 이상이 필요합니다.
+CI·Docker의 빌드 런타임은 저장소의 `Dockerfile`과 `.github/workflows/ci.yml`에서 확인합니다. 최종 이미지는 Nginx로 정적 파일을 제공합니다. 두 앱 CI 작업은 setup-node 자동 캐시를 끄고 아래의 명시적 공유 캐시 정책을 사용합니다. Action을 갱신할 때는 해당 Action의 런타임·러너 요구사항을 확인합니다.
 
-`@types/node`는 CI·Docker의 Node 24 주 버전에 맞춰 **24.19.2**로 고정합니다. 타입 선언은 Node 런타임을 설치하거나 올리지 않습니다. `engines.node`는 여전히 Node 22.13 이상을 허용하므로 최소 지원 런타임을 함께 올리기 전에는 Node 24 전용 런타임 API를 사용하지 않습니다. Node 24 타입 검사 통과만으로 Node 22 호환성이 검증되지는 않습니다.
+`web/package.json`의 Node 타입 선언은 CI·Docker 런타임의 주 버전에 맞춥니다. 타입 선언은 Node를 설치·업그레이드하지 않으며, 최신 타입 검사 통과만으로 `engines.node`의 최소 지원 런타임 호환성이 검증되지는 않습니다.
 
-## 릴리스 소스와 도구 버전
+## 소스와 도구 구성
 
-별도 릴리스 작업 폴더는 `git clone --branch v1.2.0 --single-branch https://github.com/mksdr/Miroven.git Miroven-v1.2.0`으로 준비합니다. 태그의 커밋은 `585d428e051eb71fbfac581731381fad1c59d31e`이며 아래 릴리스 명령은 이 소스를 기준으로 합니다. API를 옆에 두거나 스크립트가 사용하는 형제 작업 폴더 경로를 조정합니다.
+개발 시 클라이언트는 `Miroven/`, API는 형제 `Miroven-API/`에 둡니다. 재현 가능한 배포에는 각 저장소에서 호환성을 확인한 태그 또는 전체 커밋 SHA를 선택하고 해당 ref를 checkout한 뒤 빌드합니다. API를 옆에 두거나 스크립트의 형제 경로를 조정하고, 검증 기록에 두 ref와 관련 미커밋 변경을 남깁니다.
 
-릴리스 lockfile은 Next.js **16.4.2**, React **19.2.6**, TypeScript **5.9.3**, ESLint **9.39.4**, Vitest **4.1.11**, Playwright **1.62.1**을 사용합니다. `npm ci`로 고정된 의존성을 설치합니다. 패키지 버전이 1.2.0이어도 `main`의 후속 변경은 태그에 포함되지 않습니다.
+지원 런타임·의존성 선언은 `web/package.json`, 실제 의존성 버전은 `web/package-lock.json`을 확인하고 `npm ci`로 재현합니다. 설치된 `node_modules`는 오래됐을 수 있으며 패키지 버전만으로 소스 시점을 식별하지 않습니다.
 
 ## 로컬 전용
 
@@ -84,7 +82,7 @@ Windows 샌드박스의 연결·파일 생성 제약은 테스트 실패와 구�
 
 통합 작업은 API 부트스트랩이 성공하고 Compose 시작을 시도한 경우에만 실패 시 Docker 로그를 수집하고 스택을 종료합니다. 일부 서비스만 시작된 실패도 정리하며, 그 이전 실패에서는 환경 파일이 없는 상태로 Compose를 실행하지 않습니다. Playwright 통합 보고서는 테스트 단계가 실패했을 때만 업로드합니다.
 
-**릴리스 이후 운영 변경:** `main`은 일시적인 CDN·다운로드 장애에 대비해 Playwright 브라우저 설치를 30초 간격으로 최대 세 번 시도합니다. TLS 인증서 검증은 계속 사용하며, 모든 시도가 실패하면 CI 작업도 실패합니다. v1.2.0 태그에서는 설치를 한 번 시도합니다.
+CI는 일시적인 CDN·다운로드 장애에 대비해 Playwright 설치를 30초 간격으로 최대 세 번 시도합니다. TLS 인증서 검증은 유지하며 모든 시도가 실패하면 작업도 실패합니다.
 
 ### Actions 캐시 용량
 
@@ -104,10 +102,18 @@ CI는 다음 정책으로 캐시 증가를 제한합니다.
 
 `.github/dependabot.yml`은 `/web`의 npm, GitHub Actions, 루트 Dockerfile 이미지를 매주 월요일 09:00(Asia/Seoul)에 확인합니다. npm·Actions의 minor/patch 버전 업데이트는 묶고 major 업데이트는 분리합니다. 보안 업데이트는 저장소 설정에서 별도로 제어합니다. 업데이트 PR은 검토·검증 후 병합합니다.
 
-**릴리스 이후 운영 변경:** `main`은 `@types/node`, Docker의 `node`, 모든 GitHub Actions의 Dependabot major 업데이트를 무시하며 런타임·러너 호환성을 검토해 수동 갱신합니다. PR #10은 `main`의 Vitest를 **5.0.5**로 올리지만 v1.2.0 릴리스 lockfile은 **4.1.11**을 유지합니다.
+Dependabot은 `@types/node`·Docker `node`·GitHub Actions의 major 업데이트를 무시합니다. 런타임·러너 호환성을 검토해 수동 갱신하고 테스트 실행기 버전은 현재 lockfile에서 확인합니다.
 
 `.github/workflows/dependency-review.yml`은 모든 PR에서 의존성 변경으로 추가되는 moderate 이상 알려진 취약점을 검사하고 발견 시 실패합니다. runtime·development·unknown 범위를 모두 포함합니다. 기존 라이선스 검사는 기본 CI에서 계속 수행합니다.
 
 활성화하려면 설정 파일을 기본 브랜치에 병합합니다. **Settings → Advanced Security**(또는 **Code security**)에서 dependency graph, Dependabot alerts, Dependabot security updates를 활성화합니다. 커밋된 CodeQL 워크플로는 advanced setup으로 사용하며 기존 default setup이 있다면 비활성화해 중복·충돌을 피합니다. 첫 실행 성공 후 병합을 차단하려면 `main` ruleset의 필수 검사에 `Dependency Review`와 CodeQL 분석 검사를 추가합니다. CodeQL 분석 작업 성공이 취약점 부재를 뜻하지는 않습니다. 발견 심각도에 따른 병합 차단은 code scanning merge protection으로 설정합니다.
 
 워크플로 파일만으로 저장소 설정이나 브랜치 보호가 활성화되지는 않습니다. 병합 후 실제 Actions 실행과 Security 경고를 확인합니다. 기능 전제와 검사 동작은 [Dependency Review 공식 안내](https://github.com/actions/dependency-review-action)를 참고합니다.
+
+## 커밋 규칙과 자동 릴리스
+
+기여 규칙은 Conventional Commit PR 제목과 squash 병합 메시지를 사용하도록 안내합니다. type·scope·호환성 설명과 클라이언트 독립 릴리스 절차는 [기여 안내](https://github.com/mksdr/Miroven/blob/main/CONTRIBUTING.md#한국어)와 [릴리스 안내](https://github.com/mksdr/Miroven/blob/main/.github/RELEASING.md#한국어)를 따릅니다.
+
+Release Please는 저장소 전체 변경을 수집해 버전·lockfile·CHANGELOG 갱신 PR을 만들고, 검사를 통과한 릴리스 PR 병합 시 소스 GitHub Release를 발행하도록 구성합니다. 현재 버전 상태와 최초 비교 ref는 `.release-please-manifest.json`·`release-please-config.json`에서 확인하고 초기 이력·복구 절차는 저장소의 릴리스 안내를 따릅니다.
+
+새 **Commit and release policy** 워크플로는 `.github/scripts/`의 Python 3.12 표준 라이브러리 도구로 제목·버전 일치를 검사합니다. GitHub App 변수·secret, squash 메시지, 필수 검사는 별도로 활성화해야 하며 커밋 파일만으로 설정되지 않습니다. App에 필수 검사 우회를 허용하지 않습니다. 초기에는 관리자가 릴리스 PR을 병합합니다. 운영 배포·환경별 ZIP·npm 배포는 추가하지 않으며 정확한 태그를 의도한 공개 URL로 빌드합니다. 초기 검토·검증·복구는 릴리스 안내를 참고하세요.

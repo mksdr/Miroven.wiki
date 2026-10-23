@@ -2,7 +2,7 @@
 
 [English](API-Deployment) · **한국어**
 
-Miroven-API **0.1.0** 기준입니다. 클라이언트 v1.2.0과 독립적으로 버전을 관리합니다.
+Miroven-API의 동작과 운영 계약을 설명합니다. API와 클라이언트는 독립적으로 릴리스합니다.
 
 
 소스 수정 없이 환경 변수·Compose 설정으로 도메인·DB·SMTP·저장소·한도를 바꿀 수 있다.
@@ -33,9 +33,9 @@ DB 비밀번호·SECRET_KEY, SMTP, 고유 이미지 tag/digest를 설정한다. 
 영어로 발송한다. 이번 정책·번역 변경에는 DB 마이그레이션이 없다.
 구형 API는 가입 정책을 검사하지 않으므로 제한에 의존하기 전에 모든 API 인스턴스를 업데이트한다.
 
-1. `docker build -t miroven-api:0.1.0 .`로 API 이미지를 준비하고 배포 호스트로 전달한다.
-   통합 구성은 형제 Miroven의 [v1.2.0 태그](https://github.com/mksdr/Miroven/tree/v1.2.0) 소스에서 `docker build -t miroven-web:1.2.0 --build-arg NEXT_PUBLIC_APP_URL=https://journal.example.com --build-arg NEXT_PUBLIC_MIROVEN_API_URL=/api/v1 --build-arg NEXT_PUBLIC_WEBSITE_URL=https://www.example.com .`로 웹 이미지를 만든다.
-   위 태그는 직접 만드는 이미지의 예시이며 공개 레지스트리 이미지를 뜻하지 않는다. API env 예제의 앱 태그는 0.1.0이므로 `MIROVEN_WEB_IMAGE`에 실제 빌드한 1.2.0 태그/digest를 명시한다. API 자체 버전은 0.1.0을 유지한다.
+1. API·클라이언트의 호환성을 확인한 태그 또는 전체 커밋 SHA를 선택하고 둘 다 기록한다. API 작업 폴더에서 `docker build -t miroven-api:local .`로 예제 이미지를 준비한다.
+   통합 구성은 선택한 형제 Miroven 소스에서 `docker build -t miroven-web:local --build-arg NEXT_PUBLIC_APP_URL=https://journal.example.com --build-arg NEXT_PUBLIC_MIROVEN_API_URL=/api/v1 --build-arg NEXT_PUBLIC_WEBSITE_URL=https://www.example.com .`로 웹 이미지를 만든다.
+   env 템플릿의 이미지 예시를 실제 빌드한 이미지·digest로 바꾸고 `MIROVEN_API_IMAGE`·`MIROVEN_WEB_IMAGE`를 모두 설정한다. 예시가 호환되는 두 소스를 자동 선택하지는 않는다. `:local`은 공개 레지스트리 이미지가 아닌 로컬 빌드 예시이며 운영 배포에는 불변 digest 또는 운영자가 관리하는 버전 태그를 기록·사용한다. 이미지는 필요에 따라 배포 호스트로 전달한다.
 2. NAS의 영속 volume 저장 풀·디스크 여유·재부팅 자동 시작과 80/443 점유를 확인한다.
    TrueNAS 관리 UI와 충돌하면 서비스 IP·포트를 분리한다. DB와 blob은 함께 백업한다.
 3. DNS·외부 80/443을 Caddy로 연결한다. API/DB 포트는 직접 공개하지 않는다.
@@ -98,7 +98,7 @@ API URL이 비어 있으면 로컬 전용, `/api/v1`이면 같은 origin이다. 
 Docker 빌드도 같은 이름의 `--build-arg` 세 개를 지원한다. 실행 후 컨테이너 env만 바꿔서는 정적 JS가 바뀌지 않는다.
 `out/_headers`의 CSP와 SW/보안 헤더를 실제 호스트에도 적용한다. 앱/API origin이 바뀌면
 IndexedDB가 자동 이동하지 않으므로 기존 주소에서 암호화 백업을 내보내 새 주소에서 복구한다.
-운영자의 정책·연락처·제공업체 설명도 실제 운영에 맞춰 검토한다. 다중 사진 클라이언트 배포 전에 서버 migration `0004_attachments`를 적용한다.
+운영자의 정책·연락처·제공업체 설명도 실제 운영에 맞춰 검토한다. 현재 API는 트래픽을 열기 전에 Alembic `head` 전체를 적용한다. 제공 Compose의 migrate 서비스가 이를 자동 실행한다. `0004_attachments`는 다중 사진의 최소 요구이고 `0005_subscriptions`는 현재 계정·한도 조회에 필요한 테이블을 추가하므로 현재 서버를 첨부 파일 revision까지만 적용해 배포하지 않는다. 제공 Caddy 설정처럼 `/api/*`와 선택적 관리자 화면 `/admin`을 API로 전달하고 readiness는 내부에서 확인한다.
 
 ## 공개 전 검증과 측정
 

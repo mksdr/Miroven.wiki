@@ -2,7 +2,7 @@
 
 [English](API-Development) · **한국어**
 
-Miroven-API **0.1.0** 기준입니다. 클라이언트 v1.2.0과 버전은 별도입니다. 명령은 별도 표시가 없으면 API 작업 폴더에서 실행합니다. Python 3.12·PostgreSQL·SMTP와 계약 도구용 Node.js/npm이 필요하며 컨테이너 개발에는 Docker Compose Linux 엔진을 사용합니다.
+API와 클라이언트는 독립적으로 릴리스합니다. 명령은 별도 표시가 없으면 API 작업 폴더에서 실행합니다. Python 3.12·PostgreSQL·SMTP와 계약 도구용 Node.js/npm이 필요하며 컨테이너 개발에는 Docker Compose Linux 엔진을 사용합니다.
 
 ## 개발 스택
 
@@ -51,11 +51,13 @@ uv run python scripts/test_local_postgres.py
 
 ## 검증과 생성 계약
 
+현재 API는 트래픽을 열기 전에 Alembic `head` 전체를 적용한다. 제공 Compose의 migrate 서비스가 이를 자동 실행한다. `0004_attachments`는 다중 사진의 최소 요구이고 `0005_subscriptions`는 현재 계정·한도 조회에 필요한 테이블을 추가하므로 현재 서버를 첨부 파일 revision까지만 적용해 배포하지 않는다. [구독·관리자 운영](API-Operations.ko#구독과-관리자-운영)을 함께 참고한다.
+
 ```sh
 uv sync --locked
 uv run pytest -q
-uv run ruff check app scripts tests migrations
-uv run ruff format --check app scripts tests migrations
+uv run ruff check app scripts tests migrations deploy/truenas/manage.py
+uv run ruff format --check app scripts tests migrations deploy/truenas/manage.py
 uv run python scripts/export_openapi.py --check
 npm ci
 npm run typecheck
@@ -91,3 +93,13 @@ uv run python -m app.worker
 fork·Dependabot PR의 스냅샷도 `contents: write`로 제출하기 위해 API 워크플로는 `pull_request_target`을 사용합니다. 스냅샷 작업은 GitHub Contents API로 `uv.lock`만 내려받아 UvLock detector에 전달합니다. PR 코드를 checkout하거나 패키지를 설치하거나 PR 스크립트를 실행하지 않습니다. 워크플로 수정 시 이 경계를 유지해야 합니다. 검토 작업은 `contents: read`만 사용하며 PAT나 추가 secret은 필요하지 않습니다. 스냅샷 제출 오류나 빈 검출 결과는 작업 실패로 처리합니다. detector가 실행 중 upstream Component Detection 바이너리를 내려받으므로 네트워크 접근이 필요합니다.
 
 기본 브랜치에 파일을 병합하고 **Settings → Advanced Security**(또는 **Code security**)에서 dependency graph, Dependabot alerts와 security updates를 활성화합니다. CodeQL은 advanced setup을 사용하며 기존 default setup이 있다면 비활성화합니다. `pull_request_target`은 워크플로가 base 브랜치에 존재한 이후부터 실행됩니다. Security에서 스냅샷·경고와 첫 Actions 결과를 확인합니다. 병합을 차단하려면 첫 실행 후 `main` ruleset에 `Dependency Review`와 CodeQL 분석 검사를 필수로 지정하고, 경고 심각도에 따른 차단은 code scanning merge protection으로 설정합니다. CodeQL 작업 성공만으로 취약점이 없다고 판단할 수는 없습니다. 저장소 설정은 커밋된 파일과 별도로 적용해야 합니다.
+
+## 커밋 규칙과 자동 릴리스
+
+기여 규칙은 Conventional Commit PR 제목과 squash 병합 메시지를 사용하도록 안내합니다. [기여 안내](https://github.com/mksdr/Miroven-API/blob/main/CONTRIBUTING.md#한국어)와 [릴리스 안내](https://github.com/mksdr/Miroven-API/blob/main/.github/RELEASING.md#한국어)를 따릅니다. API와 클라이언트는 독립 버전이며 제품 버전 증가는 API 경로·통신 형식·마이그레이션을 자동 변경하지 않습니다.
+
+Release Please의 현재 버전 상태와 최초 비교 ref는 `.release-please-manifest.json`·`release-please-config.json`에서 확인합니다. 프로젝트·패키지·lock 메타데이터, FastAPI 버전과 생성 OpenAPI info.version을 함께 갱신하고 기존 `uv sync --locked`와 exporter·타입 검사를 유지합니다. 버전만 바꾸면 요청·응답 스키마는 바뀌지 않습니다. 일반 문장형 커밋은 첫 릴리스 노트에서 수동 검토하고 초기 이력은 저장소 릴리스 안내를 참고합니다.
+
+릴리스 PR 병합 후 저장소 범위 GitHub App 토큰으로 초안 GitHub Release와 안정 태그를 만듭니다. 기존 태그 CI의 **verify**·**compose-smoke** 통과 후 GHCR 이미지를 발행하고 불변 `deployment.json`을 업로드한 다음 초안을 공개합니다. 생성된 릴리스 노트는 보존합니다. 이미 성공한 공개 릴리스 재실행은 기존 산출물을 확인·보존하고 불완전한 공개 릴리스는 덮어쓰지 않고 실패합니다. 업로드 실패는 초안으로 남으며 재실행할 수 있습니다. TrueNAS는 계속 descriptor가 있는 공개 안정 릴리스를 사용합니다.
+
+새 **Commit and release policy** 워크플로는 외부 의존성 없는 Python 3.12 제목·버전 검사와 발행 실패 경로 테스트를 실행합니다. App 설정·squash·태그 보호·필수 검사는 GitHub에서 별도로 활성화해야 하고 초기 릴리스 PR 자동 병합은 꺼 둡니다. 소스 파일은 외부 설정과 실제 레지스트리·TrueNAS 동작의 검증 증거가 아닙니다. 활성화·복구는 릴리스 안내를 참고하세요.

@@ -2,7 +2,7 @@
 
 [English](Image-Processing) · **한국어**
 
-Miroven 클라이언트 v1.2.0 기준입니다.
+코덱 패키지의 실제 버전은 `web/package-lock.json`, 의존성 선언은 `web/package.json`에서 확인합니다.
 
 
 [문서 허브](Home.ko)
@@ -28,7 +28,7 @@ JPEG·PNG·WebP·HEIC·HEIF 원본을 기기에서 WebP로 변환합니다. 사�
 ## Safari 등 WebP 저장 미지원 환경
 
 - WebP 표시 지원과 Canvas의 WebP 인코딩 지원은 다릅니다. 브라우저 이름·버전 대신 실제 `toBlob` 결과의 MIME으로 판단합니다.
-- 기본 인코더가 PNG를 반환하면 `@jsquash/webp` 1.5.0을 지연 로딩합니다. 축소된 픽셀만 별도 Worker에서 WebAssembly로 인코딩하며 사진을 외부로 전송하지 않습니다.
+- 기본 인코더가 PNG를 반환하면 `@jsquash/webp`을 지연 로딩합니다. 축소된 픽셀만 별도 Worker에서 WebAssembly로 인코딩하며 사진을 외부로 전송하지 않습니다.
 - 동일한 품질·해상도·최종 byte 제한을 적용하고, RIFF/WebP 시그니처를 확인합니다. 변환이 끝나거나 실패하면 Worker를 종료해 인코더 메모리를 해제합니다.
 - CSP의 `script-src`에 WebAssembly 실행만 허용하는 `'wasm-unsafe-eval'`이 필요합니다. JavaScript `'unsafe-eval'`과 `'unsafe-inline'`은 허용하지 않습니다. 정적 빌드의 `out/_headers`가 실제 호스팅에서도 적용되어야 합니다.
 - 첫 사용과 오프라인 재시작 시에는 인코더 코드·WASM 파일을 내려받을 연결이 필요할 수 있습니다. 로딩·실행 실패 시 재시도 안내를 표시합니다.
@@ -37,7 +37,7 @@ JPEG·PNG·WebP·HEIC·HEIF 원본을 기기에서 WebP로 변환합니다. 사�
 ## HEIC·HEIF 처리
 
 - MIME, `.heic`·`.heif` 확장자 또는 `ftyp` 브랜드로 감지합니다. 확장자는 대소문자를 구분하지 않습니다.
-- 먼저 브라우저의 기본 디코더를 시도합니다. 읽지 못하면 `heic-to/csp` 1.5.2를 지연 로딩해 기기 내 Worker에서 변환합니다. 일반 JPEG·PNG·WebP 입력에는 이 디코더를 불러오지 않습니다.
+- 먼저 브라우저의 기본 디코더를 시도합니다. 읽지 못하면 `heic-to/csp`를 지연 로딩해 기기 내 Worker에서 변환합니다. 일반 JPEG·PNG·WebP 입력에는 이 디코더를 불러오지 않습니다.
 - fallback은 라이브러리가 반환하는 첫 이미지를 사용합니다. 다중 이미지 컨테이너 전체, 동영상·Live Photo 재생, 모든 HEIF 코덱 지원을 의미하지 않습니다. 지원하지 않는 인코딩이나 손상된 파일은 오류로 안내합니다.
 - `public/_headers`의 `worker-src 'self' blob:`가 필요합니다. `unsafe-eval`을 추가하지 않았습니다. 실제 호스팅이 이 헤더를 적용하는지는 배포 시 확인합니다.
 - 첫 fallback 사용에는 디코더 파일을 내려받을 수 있어야 합니다. 오프라인 재시작 후 디코더 가용성과 실기기 지원 범위는 별도 검증 대상입니다.
@@ -56,6 +56,6 @@ HEIF는 디코딩 전에 최대 2 MiB의 `meta` 박스 안 `ispe` 크기를 검�
 - Chromium·Firefox·WebKit: 2 MiB 초과 PNG 저장·reload, Canvas PNG 반환 강제 후 실제 WASM 인코딩, 공개 HEIC 샘플, 유효한 `free` 박스로 2 MiB를 넘긴 HEIF, 손상 파일, 처리 중 중복 동작과 수정 취소. 테스트 브라우저 설치: `npx playwright install --with-deps chromium firefox webkit`.
 - 결과의 MIME뿐 아니라 RIFF/WebP 시그니처·실제 byte 수·크기·EXIF/XMP 부재를 확인합니다. HEIF 변환 테스트는 업로드 요청과 CSP 위반이 없는지도 검사합니다.
 
-디코더 출처와 라이선스: [heic-to 1.5.2](https://github.com/hoppergee/heic-to) (`LGPL-3.0`, 내부 libheif 포함). 테스트 샘플의 출처와 해시는 [fixture 안내](https://github.com/mksdr/Miroven/blob/HEAD/web/tests/fixtures/README.md)에 있습니다.
+디코더 출처와 라이선스: [heic-to](https://github.com/hoppergee/heic-to) (`LGPL-3.0`, 내부 libheif 포함). 테스트 샘플의 출처와 해시는 [fixture 안내](https://github.com/mksdr/Miroven/blob/HEAD/web/tests/fixtures/README.md)에 있습니다.
 
-WebP 인코더: [jSquash](https://github.com/jamsinclair/jSquash) (`@jsquash/webp` 1.5.0, Apache-2.0, 내부 libwebp 포함).
+WebP 인코더: [jSquash](https://github.com/jamsinclair/jSquash) (`@jsquash/webp`, Apache-2.0, 내부 libwebp 포함).

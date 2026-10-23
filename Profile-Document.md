@@ -2,7 +2,7 @@
 
 **English** · [한국어](Profile-Document.ko)
 
-Client v1.2.0 stores a private profile in the same encrypted vault as journal entries. Display ID is not a login identity or a unique public username.
+The client stores a private profile in the same encrypted vault as journal entries. Display ID is not a login identity or a unique public username.
 
 ## Fields and editing
 

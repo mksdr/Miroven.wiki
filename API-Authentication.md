@@ -2,7 +2,7 @@
 
 **English** · [한국어](API-Authentication.ko)
 
-Contract for Miroven-API 0.1.0. An independent security audit remains outstanding; see [validation boundaries](API-Validation).
+Authentication and security contracts for Miroven-API. An independent security audit remains outstanding; see [validation boundaries](API-Validation).
 
 ## Trust boundary and vault envelope
 
@@ -66,7 +66,7 @@ migration is needed. See API `app/email/README.md` for translation maintenance.
 
 - Session tokens use 32 CSPRNG bytes; store only HMAC verifiers. Default expiry is thirty days without sliding refresh.
 - Cookies are HttpOnly, SameSite=Lax, Path=/ and Secure for HTTPS. Only development HTTP omits Secure.
-- Every state-changing API requires `Origin` to exactly match `MIROVEN_PUBLIC_ORIGIN`. Authenticated mutations also send `X-CSRF-Token`, obtained as `csrf_token` from login or `/auth/session`.
+- State-changing requests require an exact allowed `Origin`: `MIROVEN_PUBLIC_ORIGIN` is accepted throughout the API. If `MIROVEN_API_ORIGIN` is configured, that origin is also accepted for `/api/v1/auth/` and `/api/v1/admin` paths so the API-hosted administrator page can authenticate and operate. Other mutation paths do not gain that exception. Authenticated mutations still require `X-CSRF-Token`, obtained as `csrf_token` from login or `/auth/session`; the Origin exception does not bypass session or administrator checks.
 - Derive CSRF tokens from the session token with a distinct HMAC purpose. Reloading/querying a session does not invalidate another tab's CSRF token.
 - Credential CORS allows only the configured app origin. `MIROVEN_API_ORIGIN` controls API host/Secure behavior, defaulting to the same-origin configuration when omitted. Use same-site HTTPS subdomains for split deployment; do not permit the website or Pages previews. Non-browser clients must also follow Origin/CSRF requirements.
 - Authentication actions serialize under the user row lock and recheck current revocation. A logged-out session is rejected on its next request.
@@ -85,7 +85,7 @@ Changing `MIROVEN_SECRET_KEY` invalidates existing sessions/code verifiers and p
 
 ## Deployment conditions
 
-Production rejects development secrets, HTTP origins, and development database passwords. Authenticated production SMTP requires STARTTLS. `compose.yaml` is development; use `compose.production.yaml` for integrated production or `compose.truenas.yaml` for an API-only host.
+Production rejects development secrets, HTTP origins, and development database passwords. Authenticated production SMTP requires STARTTLS. `compose.yaml` is development; use `compose.production.yaml` for integrated production or `compose.api.yaml` for an API-only host. TrueNAS uses the installer and generated Compose from `deploy/truenas/manage.py` and `deploy/truenas/compose.template.json`; there is no standalone `compose.truenas.yaml`. See [deployment](API-Deployment).
 
 Default Uvicorn examples do not trust proxy headers. Configure trusted proxies explicitly or IP-based limits will be incorrect. General JSON bodies are limited to 64 KiB, sync push to 128 KiB; file streaming defaults to 4 MiB and thirty seconds. See [sync protocol](API-Sync-Protocol) and [deployment](API-Deployment).
 

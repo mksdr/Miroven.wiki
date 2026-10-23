@@ -2,10 +2,8 @@
 
 [English](Security-Model) · **한국어**
 
-Miroven 클라이언트 v1.2.0 기준입니다.
 
-
-Miroven 클라이언트 v1.2.0의 신뢰 경계입니다. 취약점은 저장소 루트 SECURITY.md의 비공개 경로로 신고합니다.
+Miroven 클라이언트의 신뢰 경계입니다. 취약점은 저장소 루트 SECURITY.md의 비공개 경로로 신고합니다.
 
 - Web Crypto로 기록·사진을 암호화하고 IndexedDB에 암호문을 저장합니다. 복구 코드로 암호화한 키 봉투만 서버에 보냅니다.
 - HttpOnly 세션과 Origin·CSRF 검사를 사용합니다. 운영 HTTPS에서는 Secure 쿠키가 필수이며 개발 HTTP는 예외입니다.

@@ -2,7 +2,7 @@
 
 [English](API-Authentication) · **한국어**
 
-Miroven-API **0.1.0** 기준입니다. 클라이언트 v1.2.0과 독립적으로 버전을 관리합니다.
+Miroven-API의 동작과 운영 계약을 설명합니다. API와 클라이언트는 독립적으로 릴리스합니다.
 
 
 현재 인증·보안 계약. 독립 보안 감사는 미완료다.
@@ -66,7 +66,7 @@ Miroven-API의 `app/email/domains.json`에 기본 가입 허용 도메인 27개�
 
 - 세션 토큰은 CSPRNG 32 bytes에서 생성한다. DB에는 HMAC 검증값만 저장한다. 기본 만료는 30일이며 sliding refresh는 없다.
 - 쿠키는 HttpOnly, SameSite=Lax, Path=/다. HTTPS origin에서는 Secure를 적용한다. 개발용 HTTP origin에서만 Secure를 생략한다.
-- 모든 상태 변경 API는 `Origin`이 `MIROVEN_PUBLIC_ORIGIN`과 정확히 일치해야 한다. 로그인 성공 또는 `/auth/session` 조회로 받은 `csrf_token`을 인증된 상태 변경 요청의 `X-CSRF-Token`에 전달한다.
+- 상태 변경 요청의 `Origin`은 허용 origin과 정확히 일치해야 한다. `MIROVEN_PUBLIC_ORIGIN`은 API 전체에서 허용하고, `MIROVEN_API_ORIGIN`이 설정돼 있으면 API 호스트의 관리자 화면이 인증·작업할 수 있도록 `/api/v1/auth/`·`/api/v1/admin` 경로에 API origin도 허용한다. 다른 상태 변경 경로에는 이 예외를 적용하지 않는다. 인증된 상태 변경은 로그인 또는 `/auth/session`의 `csrf_token`을 `X-CSRF-Token`에 전달해야 하며, Origin 예외가 세션·관리자 검사를 우회하지는 않는다.
 - CSRF 토큰은 세션 토큰에서 별도 purpose의 HMAC으로 파생한다. 브라우저 새로고침이나 여러 탭에서 세션 조회가 다른 탭의 토큰을 무효화하지 않는다.
 - credential CORS는 `MIROVEN_PUBLIC_ORIGIN`의 앱 origin 하나에만 허용한다. API 호스트·Secure 쿠키 기준은 `MIROVEN_API_ORIGIN`이며 생략 시 기존 동일 origin 구성을 유지한다. 홈페이지·Pages preview는 허용하지 않는다. 분리 배포는 같은 site의 두 HTTPS 서브도메인을 사용하고 API host-only SameSite=Lax 쿠키를 유지한다. 브라우저가 아닌 클라이언트도 Origin과 CSRF 계약을 따라야 한다. 상세 배치는 [배포](API-Deployment.ko)를 따른다.
 - 인증 작업은 사용자 row lock을 기준으로 직렬화하고 최신 세션 폐기 상태를 재확인한다. 로그아웃·전체 로그아웃 후 해당 세션은 다음 요청에서 거부된다.
@@ -86,7 +86,7 @@ Miroven-API의 `app/email/domains.json`에 기본 가입 허용 도메인 27개�
 ## 배포 조건
 
 - production 설정은 개발용 secret, HTTP origin, 개발 DB 비밀번호를 거부한다. SMTP 계정 인증을 사용하는 production은 STARTTLS를 요구한다.
-- `compose.yaml`은 개발용이다. 운영 통합 구성은 `compose.production.yaml`, API 전용 배포 구성은 `compose.truenas.yaml`이다. HTTPS reverse proxy·원본 IP 처리·백업 복구·계정 삭제의 로컬 검증은 완료했으며 실제 공개 환경은 추후 검증한다.
+- `compose.yaml`은 개발용이다. 운영 통합 구성은 `compose.production.yaml`, 일반 API 전용 배포 구성은 `compose.api.yaml`이다. TrueNAS는 `deploy/truenas/manage.py`와 `deploy/truenas/compose.template.json`의 생성형 구성을 사용하며 별도의 `compose.truenas.yaml`은 없다. [배포 안내](API-Deployment.ko)를 따른다. HTTPS reverse proxy·원본 IP 처리·백업 복구·계정 삭제의 로컬 검증은 완료했으며 실제 공개 환경은 추후 검증한다.
 - Uvicorn은 기본 예제에서 proxy header를 신뢰하지 않는다. 실제 reverse proxy를 추가할 때 신뢰 범위를 명시하지 않으면 원본 IP 기반 요청 제한이 올바르게 동작하지 않는다.
 - 일반 JSON body는 64 KiB, 동기화 push는 128 KiB로 제한한다. 파일은 별도 스트리밍 경로에서 기본 4 MiB 상한과 30초 전송 제한을 적용한다. 상세한 세션 재확인·파일 보존 계약은 [동기화 API](API-Sync-Protocol.ko)를 따른다.
 - 예외 응답과 검증 오류는 입력값·SQL·비밀정보를 노출하지 않는다. 요청 ID는 서버가 생성한다. 운영 로그 수집 시에도 이메일·코드·세션 쿠키·암호화 전 데이터의 기록을 금지한다.

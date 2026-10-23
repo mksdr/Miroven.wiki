@@ -2,17 +2,17 @@
 
 **English** · [한국어](Client-Development.ko)
 
-Applies to the Miroven v1.2.0 client. Place the client in `Miroven/` and the API checkout beside it in `Miroven-API/`. Requires Node.js 22.13 or later and npm; the combined development stack also needs Docker Compose with a Linux engine.
+Place the client in `Miroven/` and the API checkout beside it in `Miroven-API/`. Requires Node.js 22.13 or later and npm; the combined development stack also needs Docker Compose with a Linux engine.
 
-CI and Docker builds use Node.js **24.22.1**; the minimum supported development version remains Node.js 22.13. The Docker build stage uses `node:24.22.1-bookworm-slim`, and the final image serves static files with Nginx. Both CI jobs disable setup-node automatic caching and use the existing manual cache policy with Node 24 keys. JavaScript actions use Node 24 runtimes (Actions Runner 2.327.1 or later).
+CI and Docker select their build runtimes in the repository's `Dockerfile` and `.github/workflows/ci.yml`; the final image serves static files with Nginx. Both application CI jobs disable setup-node automatic caching and use the explicit shared cache policy below. Check each Action's declared runtime and runner requirements when upgrading it.
 
-`@types/node` is pinned to **24.19.2**, matching the Node 24 CI/Docker major version. Type declarations do not install or upgrade the Node runtime. Since `engines.node` still allows Node 22.13 and later, avoid Node 24-only runtime APIs unless the minimum supported runtime is also raised; passing type checks against Node 24 declarations alone does not establish Node 22 compatibility.
+The Node type declarations in `web/package.json` should match the CI/Docker runtime major. Type declarations do not install or upgrade Node, and passing type checks against a newer declaration set does not establish compatibility with the minimum runtime in `engines.node`.
 
-## Release source and toolchain
+## Source and toolchain
 
-For a separate release checkout, use `git clone --branch v1.2.0 --single-branch https://github.com/mksdr/Miroven.git Miroven-v1.2.0`. The tag resolves to commit `585d428e051eb71fbfac581731381fad1c59d31e`; use this checkout for the release commands below. Keep the API beside it or adjust the sibling checkout paths used by scripts.
+For development, check out the client in `Miroven/` and API beside it in `Miroven-API/`. For a reproducible deployment, choose a compatible tag or full commit SHA for each repository and check out those refs before building. Keep the API beside the client or adjust sibling paths used by scripts. Record both refs and any uncommitted changes in verification records.
 
-The release lockfile resolves Next.js **16.4.2**, React **19.2.6**, TypeScript **5.9.3**, ESLint **9.39.4**, Vitest **4.1.11**, and Playwright **1.62.1**. Install with `npm ci` to reproduce the lockfile. Later changes on `main` are not part of the tag even if the package version remains 1.2.0.
+Use `web/package.json` for supported runtime requirements and declared dependencies, `web/package-lock.json` for resolved dependency versions, and `npm ci` to reproduce that lockfile. Installed `node_modules` may be stale; a package version alone does not identify a source snapshot.
 
 ## Local development
 
@@ -83,7 +83,7 @@ Distinguish sandbox connection/file restrictions from application failures. If n
 
 The integration job collects Docker logs on failure and tears down the stack only after API bootstrap succeeds and Compose startup is attempted, including partially failed startup. Failures before that point do not run Compose against missing environment files. The Playwright integration report is uploaded only when the test step fails.
 
-**Post-release maintenance:** `main` adds up to three Playwright installation attempts with 30 seconds between attempts to tolerate temporary CDN/download failures. TLS certificate verification remains enabled; installation still fails the job if all attempts fail. The v1.2.0 tag performs one installation attempt.
+CI retries Playwright installation up to three times with 30 seconds between attempts for temporary CDN/download failures. TLS certificate verification remains enabled; installation still fails the job if all attempts fail.
 
 ### Actions cache budget
 
@@ -103,10 +103,18 @@ The client uses `.github/workflows/codeql.yml` for JavaScript/TypeScript and Git
 
 `.github/dependabot.yml` checks npm in `/web`, GitHub Actions, and root Dockerfile images weekly on Monday at 09:00 Asia/Seoul. npm and Actions minor/patch version updates are grouped; major updates remain separate. Security updates are controlled separately in repository settings. Updates are reviewed and verified before merging.
 
-**Post-release maintenance:** `main` ignores Dependabot major version updates for `@types/node`, Docker `node`, and all GitHub Actions; upgrade those manually after reviewing runtime and runner compatibility. PR #10 also upgrades Vitest to **5.0.5** on `main`; the v1.2.0 release lockfile remains on **4.1.11**.
+Dependabot major version updates for `@types/node`, Docker `node`, and GitHub Actions are ignored; review runtime and runner compatibility and upgrade them manually. Read the current lockfile for the test-runner version.
 
 `.github/workflows/dependency-review.yml` runs on every pull request. It fails when a dependency change introduces a known vulnerability rated moderate or above, including runtime, development, and unknown scopes. Existing license checks remain in the main CI workflow.
 
 To activate these files, merge them into the default branch. In **Settings → Advanced Security** (or **Code security**), enable the dependency graph, Dependabot alerts, and Dependabot security updates. Use CodeQL advanced setup for the committed workflow; disable any existing default setup to avoid duplicate/conflicting scans. After the first successful runs, require `Dependency Review` and the CodeQL analysis checks in the `main` branch ruleset if they should block merging. CodeQL findings are managed in code scanning; an analysis job completing successfully does not mean no findings exist. Use code scanning merge protection for an alert-severity gate.
 
 Workflow configuration does not itself enable repository settings or branch protection. Confirm actual Actions runs and Security alerts after merging. See the [Dependency Review action](https://github.com/actions/dependency-review-action) for prerequisites and check behavior.
+
+## Commit policy and automated releases
+
+The contribution policy requires Conventional Commit PR titles and squash merge messages. Types/scopes, compatibility explanations and the independent client release process are defined in [CONTRIBUTING](https://github.com/mksdr/Miroven/blob/main/CONTRIBUTING.md) and the bilingual [release guide](https://github.com/mksdr/Miroven/blob/main/.github/RELEASING.md).
+
+Release Please is configured to collect repository-wide changes, propose synchronized version/lockfile/CHANGELOG updates, and publish a source GitHub Release when its checked release PR is merged. Current version state and the first-run comparison ref are defined in `.release-please-manifest.json` and `release-please-config.json`; bootstrap history and recovery instructions live in the repository's release guide.
+
+The new **Commit and release policy** workflow validates titles and synchronized versions using Python 3.12 standard-library scripts in `.github/scripts/`. GitHub App variable/secret, squash-message settings and required checks need separate activation; committed files do not configure them. The release App must not bypass checks. Initially a maintainer merges release PRs; no production deployment, environment-specific ZIP or npm publication is added. Build the selected tag with the intended public URLs. See the release guide for first-run review, tests and recovery.
