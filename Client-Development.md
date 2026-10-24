@@ -81,6 +81,8 @@ Distinguish sandbox connection/file restrictions from application failures. If n
 
 `.github/workflows/ci.yml` installs Chromium, Firefox, and WebKit for local browser checks, and Chromium for the combined API/sync checks. Before Playwright installs Linux dependencies, both jobs disable APT source files in `/etc/apt/sources.list.d/` that reference `packages.microsoft.com` on the disposable runner. These feeds are not required for the tested browsers; an unrelated Microsoft repository outage must not block Ubuntu dependency installation. APT signature verification and Playwright installation failures still fail the job.
 
+Both jobs first rewrite the runner's `/etc/apt/apt-mirrors.txt` priorities to try `https://archive.ubuntu.com/ubuntu/`, then `https://security.ubuntu.com/ubuntu/`, and finally the Azure mirror. This avoids waiting for a slow Azure mirror before using the Ubuntu archives while retaining fallback mirrors. If the expected mirror list is missing, the setup step fails so a runner configuration change is visible.
+
 The integration job collects Docker logs on failure and tears down the stack only after API bootstrap succeeds and Compose startup is attempted, including partially failed startup. Failures before that point do not run Compose against missing environment files. The Playwright integration report is uploaded only when the test step fails.
 
 CI retries Playwright installation up to three times with 30 seconds between attempts for temporary CDN/download failures. TLS certificate verification remains enabled; installation still fails the job if all attempts fail.

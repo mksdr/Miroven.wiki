@@ -80,6 +80,8 @@ Windows 샌드박스의 연결·파일 생성 제약은 테스트 실패와 구�
 
 `.github/workflows/ci.yml`은 로컬 브라우저 검사에 Chromium·Firefox·WebKit을, API/동기화 통합 검사에 Chromium을 설치합니다. 두 작업은 Playwright의 Linux 의존성 설치 전에 일회용 러너의 `/etc/apt/sources.list.d/`에서 `packages.microsoft.com`을 참조하는 APT 소스 파일을 비활성화합니다. 해당 저장소는 검사 대상 브라우저에 필요하지 않으므로 Microsoft 저장소 장애가 Ubuntu 의존성 설치를 막지 않게 합니다. APT 서명 검증과 Playwright 설치 실패는 계속 작업 실패로 처리합니다.
 
+두 작업은 먼저 러너의 `/etc/apt/apt-mirrors.txt` 우선순위를 변경해 `https://archive.ubuntu.com/ubuntu/`, `https://security.ubuntu.com/ubuntu/`, Azure 미러 순으로 시도합니다. 느린 Azure 미러를 기다리기 전에 Ubuntu 저장소를 사용하면서 대체 미러도 유지합니다. 예상한 미러 목록 파일이 없으면 러너 설정 변경을 확인할 수 있도록 준비 단계가 실패합니다.
+
 통합 작업은 API 부트스트랩이 성공하고 Compose 시작을 시도한 경우에만 실패 시 Docker 로그를 수집하고 스택을 종료합니다. 일부 서비스만 시작된 실패도 정리하며, 그 이전 실패에서는 환경 파일이 없는 상태로 Compose를 실행하지 않습니다. Playwright 통합 보고서는 테스트 단계가 실패했을 때만 업로드합니다.
 
 CI는 일시적인 CDN·다운로드 장애에 대비해 Playwright 설치를 30초 간격으로 최대 세 번 시도합니다. TLS 인증서 검증은 유지하며 모든 시도가 실패하면 작업도 실패합니다.
