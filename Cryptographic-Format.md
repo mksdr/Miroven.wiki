@@ -68,6 +68,8 @@ PINs contain 4–8 digits; prefer at least 6 digits. New envelopes use PBKDF2-SH
 
 PINs are a convenience lock, not a strong defense against offline attacks on copied browser storage. Four, six, and eight digits provide about 13.3, 19.9, and 26.6 bits respectively. Store the high-entropy recovery code separately.
 
+Creating the first recovery code replaces the device key and re-encrypts local entries. This operation rejects any configured PIN, including on an unlocked vault. Recovery creation and PIN key mutations share the vault mutation lock; recovery creation also rechecks PIN and recovery-envelope absence in its final write transaction. Web Locks coordinate participating same-origin tabs; the fallback queue coordinates only the current JavaScript runtime. PIN and recovery envelope formats remain unchanged.
+
 ## Backup v1
 
 Filename: `miroven-YYYY-MM-DD.miroven-backup.json`. Maximum: 100 MiB. Only `miroven-encrypted-backup` is accepted. Contents include the vault key envelope, v3 local encrypted entries, serialized sync Outbox (possibly photo envelopes), cursor, and sync state. The recovery code is never included.
