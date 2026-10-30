@@ -1,5 +1,7 @@
 # 백업과 복구
 
+> 백업 v2는 [클라이언트 PR #24](https://github.com/mksdr/Miroven/pull/24)의 동작을 설명합니다. 해당 변경을 포함한 앱 버전을 사용하세요.
+
 [English](Backup-and-Restore) · **한국어**
 
 
@@ -20,7 +22,7 @@ PIN 잠금을 해제한다. PIN으로 금고의 잠금만 푸는 것으로는 �
 
 기존 기록·키 봉투·Outbox·커서가 있으면 덮어쓰지 않는다. 복구 가능한 키 봉투가 없거나
 잠긴 상태·구형 기록·암호문 검증 실패는 내보내기를 거부한다.
-백업 v1은 최대 100 MiB, entry/Outbox 각각 100,000개이며 v3 기록만 포함한다.
+백업은 최대 100 MiB, entry/Outbox 각각 100,000개이며 v3 기록만 포함한다.
 본문·사진·키는 암호화돼도 ID·revision·시각·크기·sync 상태는 바깥 JSON에서 보일 수 있다.
 JSON을 편집하지 않는다. [형식 명세](Cryptographic-Format.ko) 참조.
 
@@ -41,3 +43,18 @@ JSON을 편집하지 않는다. [형식 명세](Cryptographic-Format.ko) 참조.
 
 계정 설정의 진단 JSON은 앱 버전·시각·브라우저·언어·테마·접속 상태·기록 수·사진이 있는 기록 수·미전송/충돌 개수, PIN/잠금 상태·저장소 추정치를 포함한다. `entriesWithImageCount`는 구형 `image` 또는 현재 `images[]`에 사진이 하나 이상인 기록을 한 번씩 센다. 사진 파일 총수가 아니며, 금고가 잠겨 있으면 기록에서 얻는 개수는 0이다. 본문·사진·복구 코드·키는 포함하지 않지만 메타데이터도
 식별에 기여할 수 있으므로 공유 전에 확인한다.
+
+## 백업 v2 인증과 전환
+
+새 내보내기는 `miroven-encrypted-backup` version `2`를 사용한다. 기존 v1 필드에 `authentication: {"algorithm":"hmac-sha256","tag":"<base64>"}`를 추가한다. HMAC-SHA-256은 root의 `authentication` 속성만 제외한 전체 JSON을 인증한다. 기록·배열 순서·Outbox 삭제·revision·상태·내보낸 시각·커서·형식/버전·금고 봉투를 모두 포함한다. 정규화 바이트는 object key를 JavaScript 기본 문자열 정렬로 재귀 정렬한 compact ECMAScript JSON.stringify 결과의 UTF-8이다. 배열 순서는 유지하며 공백·object 속성 순서 변경은 검증에 영향을 주지 않는다. 파일 전체 암호화나 최신성 증명은 아니다.
+
+32-byte raw Vault Key를 HKDF-SHA-256 입력으로 사용한다. salt는 봉투의 16-byte recoverySalt, info는 UTF-8 `private-journal:backup-auth:v2`, 출력은 256-bit HMAC 키다. 32-byte tag를 padding을 포함하는 표준 canonical Base64로 기록한다. 파생 키는 추출 불가이고 기존 기록·복구 키와 용도를 분리한다. 파생 후 임시 raw Vault Key 버퍼를 지운다. 가져올 때 복구 코드로 금고 봉투를 해제하고 operation 정규화나 금고 저장 전에 전체 manifest 인증을 확인한다. 기존 개별 기록 검증도 유지하며 복구 코드는 파일에 넣지 않는다.
+
+호환성:
+
+- v2 백업은 업데이트된 앱에서 복원한다. v1 전용 앱은 거부한다. 기존 IndexedDB·기록/sync 암호문·AAD·복구 코드는 유지하며 API 마이그레이션은 없다.
+- 삭제 operation이 없는 신뢰할 수 있는 v1 파일은 사진과 미전송/충돌 upsert를 포함해 계속 가져올 수 있다. 최신 앱에서 다시 내보내 v2로 전환한다. v1 메타데이터는 인증되지 않으며 전환으로 과거의 무결성을 소급 보증할 수 없다.
+- pending 또는 conflict 삭제가 하나라도 포함된 v1 파일은 금고에 쓰기 전에 거부한다. 원본 파일을 보관하고 원래 기기의 최신 앱에서 인증된 백업을 다시 내보낸다. 원래 기기를 사용할 수 없으면 원본을 보존하고 별도로 검토된 복구 절차를 사용한다. operation을 수동 삭제하거나 파일을 downgrade하지 않는다.
+- v2 인증 태그를 지우고 버전을 v1로 바꿔도 인증되지 않은 삭제를 가져올 수 없다. 정상 v2 삭제와 충돌 상태는 그대로 왕복 보존한다.
+
+복원·동기화 결과를 확인하기 전까지 원본을 보관한다.

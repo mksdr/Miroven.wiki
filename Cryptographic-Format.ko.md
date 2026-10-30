@@ -1,5 +1,7 @@
 # Miroven 암호화 형식 명세
 
+> 백업 v2는 [클라이언트 PR #24](https://github.com/mksdr/Miroven/pull/24)의 동작을 설명합니다. 해당 변경을 포함한 앱 버전을 사용하세요.
+
 [English](Cryptographic-Format) · **한국어**
 
 
@@ -15,7 +17,7 @@
 | 현재 로컬 entry crypto | `3` |
 | sync envelope crypto | `1` |
 | recovery format | `base32-hkdf-sha256-v1` |
-| backup | `miroven-encrypted-backup`, version `1` |
+| backup | `miroven-encrypted-backup`, version `2` (v1 읽기 제한은 아래 참조) |
 | 로컬 최근 검색어 crypto | `1` (device-only, AES-256-GCM) |
 
 IndexedDB store는 `entries`, `device-keys`, `vault-envelopes`, `sync-outbox`, `sync-meta`, `remote-stage`입니다. 이 이름과 버전은 호환 계약 테스트로 고정됩니다. 제품 릴리스만으로 기존 식별자와 데이터 형식 버전을 바꾸지 않습니다.
@@ -97,7 +99,7 @@ PIN은 화면 무단 열람을 방지하기 위한 로컬 UI 편의 잠금 장�
 Web Locks는 같은 origin에서 잠금 규칙에 참여하는 탭을 조정하고, 대체 큐는 현재 JavaScript
 런타임 내부만 조정한다. PIN·복구 봉투 형식은 변경하지 않는다.
 
-## backup v1
+## backup v2 및 이전 v1
 
 파일명은 `miroven-YYYY-MM-DD.miroven-backup.json`, 최대 크기는 100 MiB입니다. `miroven-encrypted-backup` 형식만 가져올 수 있습니다.
 
@@ -110,7 +112,7 @@ Web Locks는 같은 origin에서 잠금 규칙에 참여하는 탭을 조정하�
 
 Recovery Code는 포함되지 않습니다. outer JSON 전체가 추가로 암호화되는 형식은 아니므로 format, export time, IDs, revision, sync state, ciphertext 크기 같은 메타데이터는 파일을 열면 보일 수 있습니다. 본문과 사진 내용, 데이터 키, Vault Key는 암호문/봉투 형태입니다.
 
-import는 100 MiB, 최대 entry/outbox 각 100,000개, field type·buffer length·positive revision을 검사하고 Recovery Code로 envelope와 모든 entry/outbox를 복호 검증합니다. 기존 로컬 금고가 비어 있지 않으면 덮어쓰지 않습니다.
+import는 100 MiB, 최대 entry/outbox 각 100,000개, field type·buffer length·positive revision을 검사하고 Recovery Code로 금고 봉투를 해제하고 v2 manifest를 인증한 뒤 기록과 upsert 암호문을 검증합니다. 기존 로컬 금고가 비어 있지 않으면 덮어쓰지 않습니다.
 
 ## 로컬 최근 검색어 crypto v1
 
@@ -132,3 +134,22 @@ import는 100 MiB, 최대 entry/outbox 각 100,000개, field type·buffer length
 관련 문서: [백업 가이드](Backup-and-Restore.ko) · [현재 보안 기준](Security-Model.ko)
 
 IndexedDB v4는 snapshot을 원자적으로 조정하기 위한 remote-stage를 추가합니다. 기존 암호문과 AAD는 유지합니다. 서명된 API 커서는 백업 v1에 숫자 0으로 기록하며, 복원 후 새 API·계정 바인딩으로 전체 snapshot을 받아 조정합니다.
+
+## 백업 v2 인증과 전환
+
+새 내보내기는 `miroven-encrypted-backup` version `2`를 사용한다. 기존 v1 필드에 `authentication: {"algorithm":"hmac-sha256","tag":"<base64>"}`를 추가한다. HMAC-SHA-256은 root의 `authentication` 속성만 제외한 전체 JSON을 인증한다. 기록·배열 순서·Outbox 삭제·revision·상태·내보낸 시각·커서·형식/버전·금고 봉투를 모두 포함한다. 정규화 바이트는 object key를 JavaScript 기본 문자열 정렬로 재귀 정렬한 compact ECMAScript JSON.stringify 결과의 UTF-8이다. 배열 순서는 유지하며 공백·object 속성 순서 변경은 검증에 영향을 주지 않는다. 파일 전체 암호화나 최신성 증명은 아니다.
+
+32-byte raw Vault Key를 HKDF-SHA-256 입력으로 사용한다. salt는 봉투의 16-byte recoverySalt, info는 UTF-8 `private-journal:backup-auth:v2`, 출력은 256-bit HMAC 키다. 32-byte tag를 padding을 포함하는 표준 canonical Base64로 기록한다. 파생 키는 추출 불가이고 기존 기록·복구 키와 용도를 분리한다. 파생 후 임시 raw Vault Key 버퍼를 지운다. 가져올 때 복구 코드로 금고 봉투를 해제하고 operation 정규화나 금고 저장 전에 전체 manifest 인증을 확인한다. 기존 개별 기록 검증도 유지하며 복구 코드는 파일에 넣지 않는다.
+
+호환성:
+
+- v2 백업은 업데이트된 앱에서 복원한다. v1 전용 앱은 거부한다. 기존 IndexedDB·기록/sync 암호문·AAD·복구 코드는 유지하며 API 마이그레이션은 없다.
+- 삭제 operation이 없는 신뢰할 수 있는 v1 파일은 사진과 미전송/충돌 upsert를 포함해 계속 가져올 수 있다. 최신 앱에서 다시 내보내 v2로 전환한다. v1 메타데이터는 인증되지 않으며 전환으로 과거의 무결성을 소급 보증할 수 없다.
+- pending 또는 conflict 삭제가 하나라도 포함된 v1 파일은 금고에 쓰기 전에 거부한다. 원본 파일을 보관하고 원래 기기의 최신 앱에서 인증된 백업을 다시 내보낸다. 원래 기기를 사용할 수 없으면 원본을 보존하고 별도로 검토된 복구 절차를 사용한다. operation을 수동 삭제하거나 파일을 downgrade하지 않는다.
+- v2 인증 태그를 지우고 버전을 v1로 바꿔도 인증되지 않은 삭제를 가져올 수 없다. 정상 v2 삭제와 충돌 상태는 그대로 왕복 보존한다.
+
+복원·동기화 결과를 확인하기 전까지 원본을 보관한다.
+
+### 독립 호환성 fixture
+
+`backup-v2.json`은 동일한 합성 v1 fixture와 테스트 전용 복구 코드를 사용한다. 버전 2와 전체 manifest 인증 태그는 Python cryptography의 HKDF/AESGCM 및 Python hmac으로 독립 계산했다. HKDF info·salt·JSON 정규화·tag 인코딩의 구현 간 호환성을 확인하며 사용자 데이터나 운영 키는 포함하지 않는다.
