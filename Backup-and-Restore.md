@@ -1,7 +1,5 @@
 # Backup and recovery
 
-> Backup v2 describes [client PR #24](https://github.com/mksdr/Miroven/pull/24); use a client release containing that change.
-
 **English** · [한국어](Backup-and-Restore.ko)
 
 Keep the **encrypted backup file and that vault's recovery code** separately. Email sign-in alone cannot decrypt a vault, and browser storage does not guarantee permanent retention. New exports use authenticated backup format v2; legacy v1 imports have the restrictions below.

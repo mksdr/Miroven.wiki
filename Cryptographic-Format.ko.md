@@ -1,7 +1,5 @@
 # Miroven 암호화 형식 명세
 
-> 백업 v2는 [클라이언트 PR #24](https://github.com/mksdr/Miroven/pull/24)의 동작을 설명합니다. 해당 변경을 포함한 앱 버전을 사용하세요.
-
 [English](Cryptographic-Format) · **한국어**
 
 

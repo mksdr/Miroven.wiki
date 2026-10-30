@@ -1,7 +1,5 @@
 # Cryptographic format
 
-> Backup v2 describes [client PR #24](https://github.com/mksdr/Miroven/pull/24); use a client release containing that change.
-
 **English** · [한국어](Cryptographic-Format.ko)
 
 Compatibility reference for the client write format and byte-level contracts; this is not an independent security audit or proof of security. Preserve existing format definitions and explain migrations when introducing later formats.
