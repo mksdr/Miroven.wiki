@@ -21,7 +21,7 @@ Stores: `entries`, `device-keys`, `vault-envelopes`, `sync-outbox`, `sync-meta`,
 
 A 25-byte CSPRNG recovery secret derives a recovery wrapping key through HKDF-SHA-256 with a random 16-byte salt. This wraps the 32-byte vault key. The vault key wraps per-entry/per-sync-object data keys, encrypts recent searches, and optionally has a device PIN envelope.
 
-Web Crypto keys are generated/imported as extractable for PIN wrapping. While unlocked the vault key exists as a CryptoKey at IndexedDB `device-keys/primary`; locking removes it and retains the PIN envelope. PIN locking cannot protect a compromised browser/device.
+Web Crypto keys are generated/imported as extractable for PIN wrapping. With PIN locking enabled, a verified unlock holds the vault key only in the current document's memory; it is never newly written to IndexedDB `device-keys/primary`. Without a PIN the existing persistent-key behavior remains. PIN locking cannot protect a compromised browser/device.
 
 | Recovery field | Contract |
 | --- | --- |
@@ -106,3 +106,15 @@ Keep originals until restoration and synchronization are verified.
 ### Independent compatibility fixture
 
 `backup-v2.json` reuses that synthetic v1 fixture and test-only recovery code with version 2 and a whole-manifest authentication tag computed independently using Python cryptography HKDF/AESGCM and Python hmac. It verifies the cross-implementation HKDF info, salt, canonical JSON, and tag encoding. No user data or production keys are included.
+
+## PIN key lifetime and existing vaults
+
+PIN unlock is scoped to one document context. Reloads, new tabs, navigation, and browser-process restarts require the PIN again. Pagehide (including bfcache entry) revokes the current context; returning from bfcache rechecks the locked state. Manual/idle locks and PIN changes revoke memory sessions and clear decrypted views in participating tabs through BroadcastChannel, with storage-event notification as a fallback. No key or PIN is sent through either channel. If both messaging mechanisms are unavailable, other tabs cannot be notified immediately and must lock independently. Unlocking one tab does not unlock another. A pending slow PIN derivation cannot restore a session revoked while it was running.
+
+Migration does not change IndexedDB version/store names, encrypted records, AAD, PIN envelope, PBKDF2 parameters, recovery codes, or backup format. The centralized key reader ignores a legacy persistent `primary` key whenever a PIN envelope exists. Existing plaintext-capable legacy keys are retained until the first correct PIN proves that they match the envelope, then removed before creating the memory session. This avoids silently deleting the only usable key in an inconsistent legacy vault. Until that first verified migration, the legacy key still exists on disk; complete a PIN unlock after updating. If keys do not match, fail closed and preserve the original browser data and recovery code for recovery rather than deleting either key.
+
+Close/reload all old-version tabs after updating: old JavaScript cannot be retroactively revoked and may still use the old persistence path. The updated app never uses a legacy stored key to bypass PIN entry. PIN removal requires the correct PIN and atomically stores the verified key while deleting the PIN envelope, preserving local-only operation across restarts. Recovery/import refuses to install a persistent key underneath an existing PIN; remove the PIN first on an empty vault. Backup export uses the memory key while unlocked. Existing encrypted entries, drafts, recent searches, photos, Outbox work, and conflicts remain intact.
+
+The PIN is still a convenience lock with limited offline entropy. This change does not defend against a compromised client/browser, XSS, OS memory inspection, or someone accessing an already unlocked tab.
+
+On a fresh PIN-protected session, encrypted draft restoration waits until the vault is unlocked. Autosave starts only after restoration completes, so an empty locked-session editor cannot overwrite or delete the saved draft.
