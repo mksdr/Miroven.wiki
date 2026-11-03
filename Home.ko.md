@@ -14,6 +14,8 @@
 
 - [클라이언트 개발](Client-Development.ko)
 - [자체 호스팅](Self-Hosting.ko)
+- [PWA·오프라인·업데이트](PWA-and-Updates.ko)
+- [클라이언트 성능 측정](Client-Performance.ko)
 - [아키텍처](Architecture.ko)
 - [암호화 형식](Cryptographic-Format.ko)
 - [사진 처리](Image-Processing.ko)

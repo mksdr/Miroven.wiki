@@ -28,6 +28,14 @@ API 쿠키는 host-only·HttpOnly·Secure·SameSite=Lax다. 홈페이지·미리
 주소 변경 시 [백업·복구](Backup-and-Restore.ko)로 IndexedDB를 옮긴다.
 
 
+## PWA 배포와 업데이트
+
+완료된 한 번의 `npm run build`에서 나온 `out/` 전체를 배포합니다. 후처리한 `sw.js`·생성된 `_headers`·셸·모든 JS/CSS 청크를 포함해야 합니다. 워커는 전체 셸·실행 자산 precache가 끝나야 활성화하며 필수 청크 누락은 설치를 실패시킵니다. 이전 빌드를 실행 중인 온라인 문서를 위해 콘텐츠 주소 기반 자산도 유지하고, 각 응답에 맞는 CSP·MIME 헤더를 적용합니다. CDN이 서로 다른 배포의 HTML·Service Worker·자산을 섞지 않도록 합니다.
+
+온라인 `/` 탐색·해시 없는 셸은 HTTP 캐시를 재검증하는 Network First입니다. 실패·성공이 아닌 HTTP 응답에는 캐시 HTML을 덮어쓰지 않고 설치된 완전한 빌드로 대체합니다. 제어권 전환은 기존 탭을 새로고침하지 않으며 안전하게 정리할 수 있을 때까지 이전 앱 캐시의 지연 청크를 보존합니다. 브라우저 캐시 정리로 오프라인 자원이 없어질 수 있으며 일기 백업을 대신하지 않습니다. 경계·준비 조건·Safari Worker 처리·검증은 [PWA·업데이트](PWA-and-Updates.ko)를 따릅니다.
+
+`npm run test:offline`·`npm run test:updates`는 로컬 프로덕션 출력과 통제한 A/B 전환을 검증합니다. 과거 릴리스 호환성이나 CDN 배포 일관성까지 입증하지 않으므로 실제 호스트의 업데이트·실패 동작은 별도로 확인합니다. [성능 측정](Client-Performance.ko)도 의도한 빌드·설정으로 실행해야 합니다.
+
 ## 빌드와 배포
 
 Miroven의 `web/`에서 `npm ci`, `npm run build`를 실행하고 `out/`을 배포합니다. Pages의 root는 `web`, build는 `npm run build`, output은 `out`입니다. `next build`만 실행하면 CSP·SW 후처리가 빠집니다.

@@ -10,13 +10,15 @@ Security boundaries for the Miroven client. Report vulnerabilities through the r
 - HttpOnly sessions and Origin/CSRF checks protect API requests. Production HTTPS requires Secure cookies; local development HTTP is an exception.
 - The server determines ownership from the session and rejects mismatched account hints. Client API/account binding prevents silently uploading an existing vault to another account.
 - CSP `connect-src` allows self and the configured API origin. The build uses an HTML parser to hash browser-normalized inline script/style text, excluding inert template content. When needed to fit hosting header limits, attribute-free classic HTML scripts are extracted using parser source locations. nginx applies generated headers to responses.
-- The Service Worker caches only public shell/static resources, not sessions, API responses, or files.
+- The Service Worker precaches only public shell and emitted JS/CSS resources with credentials omitted, never sessions, API responses, or blobs. Full precache success gates activation. Network-first shell delivery does not overwrite the installed offline build, and executable fallback reads only app-owned caches. Other root fetch representations bypass shell fallback. Cached Worker responses retain CSP/MIME headers while preserving the requested URL fragment. See [PWA and updates](PWA-and-Updates).
 - Snapshots are committed atomically after all pages validate. Failure preserves entries and the Outbox.
 - Account deletion requires a fresh email code, CSRF, and current-account checks, and immediately revokes all sessions on acceptance. Invalid codes do not delete local entries or revoke sessions.
 - The deletion receipt is scoped to the API URL in the tab's sessionStorage. It is sent only in a bearer header, grants no login/sync access, and is excluded from URLs, diagnostics, and SW caches.
 - Deletion clears only the current local vault bound to that API/account; unrelated or unbound local vaults remain. Same-origin tabs are notified to clear in-memory views.
 
 ## Limitations and validation boundaries
+
+Lazy Account/backup/diagnostic loading changes code delivery, not encryption, PIN, authentication, account isolation, or backup formats. Features are enabled independently after loading; closing/locking cancels a pending Account open. A new Service Worker does not reload old documents, so retained chunks do not retroactively update their JavaScript or revoke keys. Continue to close/reload old-version tabs when required by the PIN/security guidance below.
 
 E2EE does not protect against a modified client, XSS, or access to an unlocked device. The server sees email addresses, access/change times, ciphertext sizes, and operational metadata. A PIN is a convenience lock and cannot provide strong offline protection for copied browser storage. Back up encrypted files and keep the recovery code separately; browser storage is not permanent storage.
 

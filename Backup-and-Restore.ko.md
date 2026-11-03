@@ -8,6 +8,8 @@
 
 ## 파일 내보내기·가져오기
 
+계정 열기 시 백업·진단을 각각 준비합니다. 해당 기능이 활성화될 때까지 기다립니다. 모듈 로딩 실패는 작성 본문을 보존하며 기능별 재시도를 제공합니다. 준비한 백업·진단은 오프라인에서도 실행하고, 프로덕션 Service Worker 설치가 완전히 끝났다면 계정을 처음으로 오프라인에서 열 수도 있습니다. [계정 로딩](Account-and-Sync.ko)·[PWA 준비](PWA-and-Updates.ko)를 참고하세요. 홈 복구 코드 생성은 즉시 사용할 수 있으며 서버 복구·동기화에는 연결이 필요합니다.
+
 1. 금고 잠금을 풀고 복구 코드를 만들거나 보관 여부를 확인한다.
 2. 계정 설정의 **암호화 백업 내려받기**로 `miroven-YYYY-MM-DD.miroven-backup.json`을 저장한다.
 3. 복원은 **빈 금고**에서 같은 복구 코드를 입력하고 **암호화 백업 가져오기**를 선택한다.
@@ -39,10 +41,14 @@ JSON을 편집하지 않는다. [형식 명세](Cryptographic-Format.ko) 참조.
 
 ## 진단 정보
 
+진단 구현은 계정을 열 때와 다운로드 처리에서 지연 로딩하며 저널 시작의 즉시 의존 경로에서 제외합니다. 로딩·실패 상태는 백업과 독립적으로 진단 다운로드만 비활성화하고 재시도를 제공합니다.
+
 계정 설정의 진단 JSON은 앱 버전·시각·브라우저·언어·테마·접속 상태·기록 수·사진이 있는 기록 수·미전송/충돌 개수, PIN/잠금 상태·저장소 추정치를 포함한다. `entriesWithImageCount`는 구형 `image` 또는 현재 `images[]`에 사진이 하나 이상인 기록을 한 번씩 센다. 사진 파일 총수가 아니며, 금고가 잠겨 있으면 기록에서 얻는 개수는 0이다. 본문·사진·복구 코드·키는 포함하지 않지만 메타데이터도
 식별에 기여할 수 있으므로 공유 전에 확인한다.
 
 ## 백업 v2 인증과 전환
+
+코드 로딩 경계의 호환성: `app/lib/local-vault.ts`의 비동기 `createEncryptedBackup()`·`importEncryptedBackup(json, recoveryCode)`는 유지하고 `vault/backup.ts`를 동적 import합니다. 봉투 조회는 `vault/envelope.ts`, 공유 `LegacyBackupDeletionError`·`RecoveryPinLockError`는 `vault/operation-errors.ts`에 두며 기존 facade·구형 경로도 같은 클래스를 재노출해 `instanceof` 식별을 유지합니다. PIN 거부의 `code: "PIN_LOCK_CONFIGURED"`도 유지합니다. 이 로딩 변경은 v2 계약·구형 파일 거부·암호화/AAD·DB 식별자·미전송/충돌 보존을 바꾸지 않으며 마이그레이션은 필요하지 않습니다.
 
 새 내보내기는 `miroven-encrypted-backup` version `2`를 사용한다. 기존 v1 필드에 `authentication: {"algorithm":"hmac-sha256","tag":"<base64>"}`를 추가한다. HMAC-SHA-256은 root의 `authentication` 속성만 제외한 전체 JSON을 인증한다. 기록·배열 순서·Outbox 삭제·revision·상태·내보낸 시각·커서·형식/버전·금고 봉투를 모두 포함한다. 정규화 바이트는 object key를 JavaScript 기본 문자열 정렬로 재귀 정렬한 compact ECMAScript JSON.stringify 결과의 UTF-8이다. 배열 순서는 유지하며 공백·object 속성 순서 변경은 검증에 영향을 주지 않는다. 파일 전체 암호화나 최신성 증명은 아니다.
 

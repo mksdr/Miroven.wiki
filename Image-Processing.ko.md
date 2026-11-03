@@ -34,6 +34,10 @@ JPEG·PNG·WebP·HEIC·HEIF 원본을 기기에서 WebP로 변환합니다. 사�
 - 첫 사용과 오프라인 재시작 시에는 인코더 코드·WASM 파일을 내려받을 연결이 필요할 수 있습니다. 로딩·실행 실패 시 재시도 안내를 표시합니다.
 - Windows의 Playwright WebKit 검사와 iPhone 실기기 검증은 별개입니다. 보고된 iPhone 환경에서의 최종 확인은 배포 후 수행해야 합니다.
 
+## 캐시된 Worker 전달
+
+캐시된 Worker 스크립트는 Safari의 Turbopack `#params` 초기화 정보 등 요청 URL fragment를 보존합니다. Service Worker가 본문·상태·CSP/MIME 헤더를 유지하고 원래 응답 URL이 없는 새 응답으로 제공하기 때문입니다. `npm run build` 후 `npm run test:offline`으로 Chromium·iPhone 모의 WebKit에서 활성화·새로고침 후 캐시된 Worker의 실제 WebP WASM 변환을 검증합니다. 온라인 회귀 검사이며 별도 WASM·미디어는 실행 자산 precache에서 제외하므로 오프라인 WASM 가용성까지 입증하지 않습니다. [PWA·업데이트](PWA-and-Updates.ko)를 참고하세요.
+
 ## HEIC·HEIF 처리
 
 - MIME, `.heic`·`.heif` 확장자 또는 `ftyp` 브랜드로 감지합니다. 확장자는 대소문자를 구분하지 않습니다.

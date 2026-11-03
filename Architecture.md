@@ -21,6 +21,12 @@ Paths are relative to the Miroven repository:
 | `deploy/nginx.conf` | Static client and same-origin API proxy |
 | `web/tests/` | Compatibility, vault, sync, and browser checks |
 
+## Loading boundaries
+
+Journal startup keeps home profile editing and recovery-code creation immediately available. `DeferredAccountSettingsModal` loads the Account UI, backup implementation, and diagnostics independently when Account opens. Its lightweight dialog can close while loading. A failed Account UI import closes the attempt with a retry message while preserving the draft; backup/diagnostic failures disable only that feature and offer an in-dialog retry. Locking cancels the pending open so a late module completion cannot reopen it.
+
+`local-vault.ts` keeps the asynchronous `createEncryptedBackup`/`importEncryptedBackup` facade and dynamically imports `vault/backup.ts`. `vault/envelope.ts` provides lightweight metadata reads, while `vault/operation-errors.ts` shares error identities through existing facade/legacy import paths. Recovery creation remains eagerly available. This is a code-loading boundary: API contracts, IndexedDB identifiers, AAD, crypto/recovery and backup formats are unchanged; no migration is required. See [Account](Account-and-Sync), [backups](Backup-and-Restore), and [performance measurement](Client-Performance).
+
 ## HTTP boundaries
 
 All API routes below are under `/api/v1`:
@@ -53,3 +59,5 @@ Full snapshots are staged in IndexedDB `remote-stage`. Only after every page val
 The Service Worker caches only the public shell/static assets, never sessions, API responses, or files. Non-navigation GET requests to `/` (including queries and alternate-representation headers) are left to the browser rather than served cached shell HTML. These requests may fail offline while root navigation still falls back to the installed shell. Decrypted caches stay in memory and are cleared on lock/logout. Account deletion requires a fresh code; its bearer receipt grants only deletion-status access. See [account and sync](Account-and-Sync), [backup](Backup-and-Restore), and [cryptographic format](Cryptographic-Format).
 
 API request/response types are defined by its OpenAPI contract and copied with `npm run api:generate`; check them with `npm run api:check`. Production server operations are documented in [API operations](API-Operations).
+
+The production Service Worker precaches the complete emitted JS/CSS list, including lazy chunks, before activating. Root navigation and unhashed shell files revalidate with the network first while preserving the installed complete build as offline fallback. Existing documents are not reloaded on takeover; retained app caches supply their older lazy chunks until conservative cleanup is possible. Cached Worker responses preserve requested URL fragments for Safari. Details, exclusions, and regression commands are in [PWA and updates](PWA-and-Updates).

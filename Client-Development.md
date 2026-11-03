@@ -33,13 +33,28 @@ Run these commands in `Miroven/web/`:
 | Command | Scope |
 | --- | --- |
 | `npm run verify:fast` | Secret scan, ESLint, and unit tests |
-| `npm run verify:full` | License inspection, fast checks, build, CSP, SW, bundle budgets, rendered HTML, and browser tests |
+| `npm run verify:full` | License inspection, fast checks, build, CSP, SW, bundle budgets, rendered HTML, browser tests, offline tests, and production A/B update tests |
+| `npm run test:offline` | Existing production export over local HTTPS; Chromium journeys/update scenarios and Chromium/WebKit cached photo Worker regression |
+| `npm run test:updates` | Build isolated A/B production fixtures and verify old-tab lazy loading after takeover in Chromium |
+| `npm run perf` / `npm run perf:built` | Opt-in startup/typing benchmark; build first / reuse a matching export |
 | `npm run api:generate` | Copy generated API types from the sibling API checkout |
 | `npm run api:check` | Verify that those types match |
 
 Prepare local test browsers with `npx playwright install chromium firefox webkit`. Checks for a change should cover the affected behavior. A test run is evidence for that environment, not proof of public HTTPS, real SMTP, or physical mobile compatibility. API integration requires the API checkout and a dedicated local development stack; it is separate from local-only browser tests.
 
 The composer becomes interactive after hydration and the initial local journal read. Initial onboarding and iOS storage notices are resolved before the interactive layout is painted; local writing does not wait for account authentication or delayed draft restoration. The static HTML save button starts disabled. `composer-startup.spec.ts` covers notice timing and unavailable preferences in Chromium, Firefox, and iPhone-emulated WebKit. Quote tests use completed-onboarding preferences and verify quote attachment/removal before continuing; first-visit behavior remains covered separately.
+
+Account UI, backup, and diagnostics load independently on Account open; feature controls remain disabled until their module is ready and offer independent retry. `lazy-features.spec.ts` runs in Chromium, Firefox, and iPhone-emulated WebKit for startup loading boundaries, errors, closing during load, lock cancellation, home profile/recovery availability, and first offline backup/diagnostic use after preparation. Its WebKit offline file case buffers only synthetic fixture text because Playwright WebKit blocks even in-memory `File.text()` offline; crypto, IndexedDB, and downloads still use real paths. This does not establish physical iPhone file-picker behavior. Chromium's `composer-input.spec.ts` exercises Korean IME composition and submission.
+
+For complete installation, unopened features offline, shell updates, retained old chunks, cache cleanup, and the Safari Worker regression, follow [PWA and updates](PWA-and-Updates). Those suites require OpenSSL and the relevant installed browsers; `test:offline` needs a current `out/`, while `test:updates` builds isolated local-only A/B outputs in `.local/update-builds/` without modifying the checkout's source, `.env`, `.next/`, or `out/`. Both run in `verify:full` and its CI job. Functional success does not replace API integration or a performance comparison. The opt-in [performance guide](Client-Performance) documents measurement conditions, artifacts, and failure interpretation; benchmarks are not included in `verify:full`.
+
+## PR #28 verification record
+
+The final-head CI record for [PR #28](https://github.com/mksdr/Miroven/pull/28) tested client head `af0bcc9a1ae555f88a90a6a9001153d27b7fd78c` against base `990651a22269f7fb367cdf124ca7cab40efed733` using GitHub's test merge `c759cfb744abf0be758cb2a60d497ca15f989665`. The API checkout was `cbf098e0f47c1eea589620773380b5999d5bd907`. CI used checked-out sources without local source edits; these results do not cover another working tree or deployment.
+
+- [Web verification](https://github.com/mksdr/Miroven/actions/runs/41657238637/job/125990699021): `verify:full` passed, including 344 unit tests, 9 rendered-output tests, 148 browser tests, 11 offline/Worker tests, and 1 real production A/B update test. The ordinary browser run separately skipped 16 API-configured cases. Existing license-review notices remained non-blocking.
+- [API/sync CI](https://github.com/mksdr/Miroven/actions/runs/41657238637/job/125990700018): Chromium ran 7 tests successfully and skipped 1 separately configured administrator/plan case. A green job does not mean that skipped case ran. The PR body records an earlier separately configured 16-case API/account run; keep that distinct from this final-head CI.
+- Commit/release policy, dependency review, CodeQL analysis and the preview deployment checks completed successfully. Performance benchmarks were not rerun for the final head; historical results and offline-report failures are recorded in [client performance](Client-Performance). Physical-device and mixed-CDN deployment behavior remain outside these checks.
 
 ## Same-origin development stack
 

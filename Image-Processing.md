@@ -24,6 +24,10 @@ WebP display support and Canvas encoding support are different. Inspect the actu
 
 CSP needs `'wasm-unsafe-eval'` for WebAssembly, without JavaScript `'unsafe-eval'` or `'unsafe-inline'`. Apply generated `out/_headers` on the host. Encoder code/WASM may require a connection on first use or after an offline restart. Report loading/execution failures so users can retry.
 
+## Cached Worker delivery
+
+Cached Worker scripts preserve their requested URL fragment, including Turbopack's `#params` bootstrap configuration in Safari: the Service Worker returns cached body/status/CSP/MIME headers in a new response without the original response URL. `npm run build` followed by `npm run test:offline` exercises real WebP WASM conversion through a cached Worker after activation/reload in Chromium and iPhone-emulated WebKit. This online regression does not verify offline WASM availability; separate WASM/media files are outside the executable precache. See [PWA and updates](PWA-and-Updates).
+
 ## HEIC/HEIF fallback
 
 Detect HEIF from MIME, case-insensitive `.heic`/`.heif`, or `ftyp` brands. Try native browser decoding first, then lazily load `heic-to/csp` in an on-device Worker. Ordinary JPEG/PNG/WebP inputs do not load it. Use the first image returned by the library; this does not promise full multi-image, video, Live Photo, or HEIF codec support. Invalid/unsupported files produce an error.

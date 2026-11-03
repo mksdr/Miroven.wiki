@@ -4,6 +4,12 @@
 
 The client uses the configured Miroven-API for remote features. With no API configured, it works locally without sign-in. The server must support account deletion and multi-photo attachments; multi-photo support requires `0004_attachments`, and the current API requires its full Alembic `head`, including `0005_subscriptions` for account/limit queries.
 
+## Opening Account
+
+Account opens a closable loading dialog while its UI chunk loads. Backup and diagnostics prepare independently; their controls become available only when the corresponding module is ready. A slow or failed diagnostics load does not block backup, PIN, or authentication controls. A failed feature offers its own retry inside Account. If the Account UI itself fails to load, the attempt closes with a retry message; reopen Account to try again. Existing editor text is preserved.
+
+Closing during loading or locking the vault cancels that opening attempt; late loading completion does not reopen it. Home profile editing and recovery-code creation remain available without first loading Account. Once feature controls are ready, first backup import/export and diagnostics download can run offline. With a fully installed production Service Worker, Account can also be opened for the first time offline; see [PWA and updates](PWA-and-Updates). Server authentication, usage lookup, and synchronization still require connectivity.
+
 ## Authentication and usage
 
 Request a six-digit code in Account and use the emailed code to sign in. Sessions use HttpOnly cookies, not a browser-JavaScript login token. The server derives ownership from the session and checks the account hint on requests.

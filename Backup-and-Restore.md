@@ -6,6 +6,8 @@ Keep the **encrypted backup file and that vault's recovery code** separately. Em
 
 ## Export and import
 
+Account prepares backup and diagnostics independently on open. Wait until the relevant controls are enabled; a failed module load offers its own retry and preserves the editor. Ready backup/diagnostic actions can run offline, and a completely installed production Service Worker also supports first opening Account offline. See [Account loading](Account-and-Sync) and [PWA readiness](PWA-and-Updates). Home recovery-code creation remains immediately available. Server recovery/sync still needs a connection.
+
 1. Unlock the vault and create or locate its recovery code.
 2. Use encrypted backup download in Account to save `miroven-YYYY-MM-DD.miroven-backup.json`.
 3. On an **empty vault**, enter the same recovery code and import the backup.
@@ -25,6 +27,8 @@ Recovery-code spaces/hyphens are ignored. The code needs 40 secret characters pl
 
 ## Diagnostics
 
+Diagnostics code is loaded on Account open and at the download handler; it is excluded from journal startup's eager dependency path. A loading/error state disables only its download and offers retry, independently of backup readiness.
+
 Account diagnostics JSON includes app version, time, browser, language, theme, connectivity, entry count, count of entries with photos, pending-operation/conflict counts, PIN/lock status, and storage estimates. `entriesWithImageCount` counts each entry with at least one legacy `image` or current `images[]` photo once, not the total number of photos. Entry-derived counts are zero while the vault is locked. It excludes entry text, photos, recovery codes, and keys. Metadata can still help identify someone: inspect it before sharing.
 
 ## Authenticated backup v2 and migration
@@ -41,3 +45,7 @@ Compatibility:
 - Stripping the v2 tag and changing its version to v1 cannot enable unsigned deletion import. Legitimate v2 deletions and conflict status round-trip unchanged.
 
 Keep originals until restoration and synchronization are verified.
+
+## Implementation compatibility
+
+The backup code split preserves the asynchronous `createEncryptedBackup()` and `importEncryptedBackup(json, recoveryCode)` functions from `app/lib/local-vault.ts`; they dynamically import `vault/backup.ts`. Envelope lookup lives in `vault/envelope.ts`. Shared `LegacyBackupDeletionError` and `RecoveryPinLockError` classes live in `vault/operation-errors.ts`, with existing facade/legacy paths re-exporting the same identities for `instanceof` checks. The PIN refusal still exposes `code: "PIN_LOCK_CONFIGURED"`. These loading changes do not modify the v2 backup contract, legacy rejection rules, encryption/AAD, database identifiers, or pending/conflict preservation, and require no migration.

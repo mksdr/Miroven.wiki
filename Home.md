@@ -14,6 +14,8 @@ Feature pages describe implementation behavior, not a certification or a new tes
 
 - [Client development](Client-Development)
 - [Self-hosting](Self-Hosting)
+- [PWA, offline use, and updates](PWA-and-Updates)
+- [Client performance measurement](Client-Performance)
 - [Architecture](Architecture)
 - [Cryptographic format](Cryptographic-Format)
 - [Image processing](Image-Processing)

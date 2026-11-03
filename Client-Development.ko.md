@@ -28,6 +28,14 @@ npm run dev
 
 [정적 앱 자체 호스팅](Self-Hosting.ko)에서 공개 빌드 변수와 보안 헤더 설정을 확인합니다.
 
+## PR #28 검증 기록
+
+[PR #28](https://github.com/mksdr/Miroven/pull/28)의 최종 head `af0bcc9a1ae555f88a90a6a9001153d27b7fd78c`와 base `990651a22269f7fb367cdf124ca7cab40efed733`를 GitHub 테스트 병합 `c759cfb744abf0be758cb2a60d497ca15f989665`로 검증한 CI 기록입니다. API checkout은 `cbf098e0f47c1eea589620773380b5999d5bd907`입니다. CI에는 로컬 소스 수정 없이 checkout한 코드를 사용했으며 다른 작업 트리·배포를 검증한 결과가 아닙니다.
+
+- [웹 검증](https://github.com/mksdr/Miroven/actions/runs/41657238637/job/125990699021): `verify:full` 통과. 단위 344개·정적 출력 9개·브라우저 148개·오프라인/Worker 11개·실제 프로덕션 A/B 업데이트 1개가 통과했습니다. 일반 브라우저 실행에서 API 설정이 필요한 16개는 별도 생략했습니다. 기존 라이선스 검토 알림은 비차단입니다.
+- [API/동기화 CI](https://github.com/mksdr/Miroven/actions/runs/41657238637/job/125990700018): Chromium 7개 통과, 별도 관리자/요금제 설정이 필요한 1개 생략입니다. 작업 성공이 생략 검사의 실행을 뜻하지 않습니다. PR 본문의 이전 별도 설정 API/계정 16개 결과와 최종 head CI는 구분합니다.
+- 커밋/릴리스 정책·의존성 검토·CodeQL 분석·미리보기 배포 검사도 성공했습니다. 최종 head의 성능 벤치마크는 재실행하지 않았으며 과거 결과와 오프라인 보고 실패는 [성능 안내](Client-Performance.ko)에 기록합니다. 실기기·CDN 혼합 배포 동작은 검증 범위 밖입니다.
+
 ## 동일 origin 개발 스택
 
 API 폴더에서:
@@ -44,9 +52,19 @@ docker compose -f compose.yaml -f compose.web.yaml up -d --build --wait
 ## 검증
 
 `web/`에서 `npm run verify:fast`는 lint·단위·비밀정보 검사,
-`npm run verify:full`은 라이선스 검사·빠른 검증·빌드·HTML·CSP·SW·번들·로컬 브라우저까지 포함한다.
+`npm run verify:full`은 라이선스 검사·빠른 검증·빌드·HTML·CSP·SW·번들·브라우저·오프라인·실제 A/B 프로덕션 업데이트 검사를 포함한다.
 브라우저는 `npx playwright install chromium firefox webkit`으로 준비한다.
 API 타입 변경 후 `npm run api:generate`, 일치 확인은 `npm run api:check`.
+
+| 명령 | 범위 |
+| --- | --- |
+| `npm run test:offline` | 기존 프로덕션 출력의 HTTPS Chromium 시나리오·업데이트 검사와 Chromium/WebKit 사진 Worker 회귀 |
+| `npm run test:updates` | 격리된 A/B 프로덕션 빌드를 만들고 Chromium에서 제어권 전환 후 이전 탭 지연 로딩 확인 |
+| `npm run perf` / `npm run perf:built` | 선택 실행 성능 측정. 먼저 빌드 / 소스와 일치하는 기존 출력 재사용 |
+
+계정 UI·백업·진단은 계정 열기 시 각각 로딩합니다. 기능은 해당 모듈 준비 전 비활성화하며 독립적으로 재시도할 수 있습니다. `lazy-features.spec.ts`는 Chromium·Firefox·iPhone 모의 WebKit에서 시작 로딩 경계·실패·로딩 중 닫기·잠금 취소·홈 프로필/복구 코드·준비 후 최초 오프라인 백업/진단을 확인합니다. Playwright WebKit이 오프라인에서 메모리 `File.text()`까지 막으므로 해당 파일 검사만 합성 텍스트를 미리 버퍼화합니다. 암호화·IndexedDB·다운로드는 실제 경로이며 iPhone 실기기의 파일 선택 동작까지 입증하지 않습니다. Chromium의 `composer-input.spec.ts`는 한글 IME 조합과 저장을 확인합니다.
+
+전체 설치·열지 않은 기능의 오프라인 사용·셸 업데이트·이전 청크 보존·캐시 정리·Safari Worker 회귀는 [PWA·업데이트](PWA-and-Updates.ko)를 따릅니다. OpenSSL과 해당 브라우저가 필요합니다. `test:offline`은 최신 `out/`을 사용하고, `test:updates`는 원본 소스·`.env`·`.next/`·`out/`을 바꾸지 않고 `.local/update-builds/`에 로컬 전용 A/B 빌드를 만듭니다. 두 검사는 `verify:full`과 해당 CI에 포함됩니다. 기능 검증은 API 통합이나 성능 비교를 대신하지 않습니다. 선택 실행 [성능 안내](Client-Performance.ko)에 조건·산출물·실패 해석을 정리하며 벤치마크는 `verify:full`에 포함하지 않습니다.
 
 작성창은 hydration과 초기 로컬 기록 읽기가 끝난 뒤 사용할 수 있다. 초기 사용 안내와
 iOS 저장소 안내는 조작 가능한 화면을 그리기 전에 결정하며, 로컬 작성은 계정 인증이나
