@@ -26,6 +26,12 @@ docker build -t miroven-client:local --build-arg NEXT_PUBLIC_APP_URL=https://jou
 
 The tag here is a local build example, not a published container image. For Pages, use root `web`, build command `npm run build`, and output `out`.
 
+## Corresponding source delivery
+
+Deploy `out/source/` with the JavaScript from the same completed build, including in Docker images. `/notice` links `miroven-source.tar.gz`, `SHA256SUMS` and the per-file manifest. The archive includes actual source inputs and public build settings; GitHub's automatic repository ZIP/tar alone does not capture those per-build settings. Keep this source download reachable alongside the object files, and retain the matching source whenever older JavaScript remains available through a CDN or release host. CI artifacts expire and are not the delivery channel.
+
+Recipients can extract the archive, restore `BUILD-SETTINGS.json` into the build environment and follow its included rebuild instructions without Git metadata or private signing tools. See [client development](Client-Development#corresponding-source). Check actual hosting access, retention and deployment terms separately; repository automation does not configure or verify them.
+
 ## PWA deployment and updates
 
 Deploy the complete `out/` from one finished `npm run build`, including the finalized `sw.js`, generated `_headers`, shell files, and every emitted JS/CSS chunk. The worker installs the complete shell/executable precache before activation; missing required chunks reject installation. Keep content-addressed assets available for online documents still using older builds, and apply each response's matching CSP/MIME headers. Avoid serving mixed deployments of HTML, Service Worker, and assets through a CDN.

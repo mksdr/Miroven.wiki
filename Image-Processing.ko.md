@@ -41,10 +41,12 @@ JPEG·PNG·WebP·HEIC·HEIF 원본을 기기에서 WebP로 변환합니다. 사�
 ## HEIC·HEIF 처리
 
 - MIME, `.heic`·`.heif` 확장자 또는 `ftyp` 브랜드로 감지합니다. 확장자는 대소문자를 구분하지 않습니다.
-- 먼저 브라우저의 기본 디코더를 시도합니다. 읽지 못하면 `heic-to/csp`를 지연 로딩해 기기 내 Worker에서 변환합니다. 일반 JPEG·PNG·WebP 입력에는 이 디코더를 불러오지 않습니다.
+- 먼저 브라우저의 기본 디코더를 시도합니다. 읽지 못하면 로컬 vendor의 heic-to CSP 빌드를 지연 로딩해 기기 내 Worker에서 변환합니다. 일반 JPEG·PNG·WebP 입력에는 이 디코더를 불러오지 않습니다.
 - fallback은 라이브러리가 반환하는 첫 이미지를 사용합니다. 다중 이미지 컨테이너 전체, 동영상·Live Photo 재생, 모든 HEIF 코덱 지원을 의미하지 않습니다. 지원하지 않는 인코딩이나 손상된 파일은 오류로 안내합니다.
 - `public/_headers`의 `worker-src 'self' blob:`가 필요합니다. `unsafe-eval`을 추가하지 않았습니다. 실제 호스팅이 이 헤더를 적용하는지는 배포 시 확인합니다.
 - 첫 fallback 사용에는 디코더 파일을 내려받을 수 있어야 합니다. 오프라인 재시작 후 디코더 가용성과 실기기 지원 범위는 별도 검증 대상입니다.
+
+고정된 libheif·libde265 C/C++ 아카이브와 공개 패치에서 vendor 모듈을 생성합니다. 앱 빌드는 이 입력과 재빌드 레시피를 `/notice`에 연결한 `out/source/`에 동봉합니다. 네이티브 재빌드와 수정 라이브러리 시험은 별도 수동 검사이며 [개발 안내](Client-Development.ko#heic-네이티브-검증)를 따릅니다. [자체 호스팅](Self-Hosting.ko#대응-소스-제공)에 따라 배포 JavaScript와 대응 소스를 함께 보존합니다.
 
 ## 메모리 제한의 범위
 

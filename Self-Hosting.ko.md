@@ -28,6 +28,12 @@ API 쿠키는 host-only·HttpOnly·Secure·SameSite=Lax다. 홈페이지·미리
 주소 변경 시 [백업·복구](Backup-and-Restore.ko)로 IndexedDB를 옮긴다.
 
 
+## 대응 소스 제공
+
+동일한 완료 빌드의 JavaScript와 `out/source/`를 함께 배포하며 Docker 이미지에도 포함합니다. `/notice`에서 `miroven-source.tar.gz`·`SHA256SUMS`·파일별 명세에 접근합니다. 아카이브에는 실제 소스 입력과 공개 빌드 설정을 포함합니다. GitHub 자동 저장소 ZIP·tar만으로 빌드별 설정을 제공하지는 않습니다. 배포물 옆에서 소스 다운로드에 접근할 수 있게 하고 CDN·릴리스 호스트에 이전 JavaScript가 남아 있는 동안 해당 소스도 보존합니다. 만료되는 CI 아티팩트는 배포 경로가 아닙니다.
+
+수신자는 Git 메타데이터나 비공개 서명 도구 없이 아카이브를 풀고 `BUILD-SETTINGS.json`을 빌드 환경에 설정한 뒤 동봉된 재빌드 안내를 따릅니다. [개발 안내](Client-Development.ko#대응-소스)를 참고하세요. 실제 호스팅의 접근·보존·배포 조건은 별도로 확인하며 저장소 자동화가 이를 설정하거나 검증하지는 않습니다.
+
 ## PWA 배포와 업데이트
 
 완료된 한 번의 `npm run build`에서 나온 `out/` 전체를 배포합니다. 후처리한 `sw.js`·생성된 `_headers`·셸·모든 JS/CSS 청크를 포함해야 합니다. 워커는 전체 셸·실행 자산 precache가 끝나야 활성화하며 필수 청크 누락은 설치를 실패시킵니다. 이전 빌드를 실행 중인 온라인 문서를 위해 콘텐츠 주소 기반 자산도 유지하고, 각 응답에 맞는 CSP·MIME 헤더를 적용합니다. CDN이 서로 다른 배포의 HTML·Service Worker·자산을 섞지 않도록 합니다.

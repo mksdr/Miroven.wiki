@@ -26,6 +26,14 @@ HEIC/WebP codecs are registered with parent package versions in `web/scripts/bun
 
 Public notices use the same collector. After dependency or codec changes, run `npm run notices:generate`. Metadata-only packages are labeled accordingly; never invent missing copyright originals. Preserve the actual notice texts and the source README beside them.
 
+## HEIC source and distribution
+
+The application uses a Miroven-built CSP module from pinned heic-to 1.5.2, libheif 1.22.2 and libde265 1.0.16 sources. `web/vendor/heic/manifest.json` records upstream commits, archive/recipe/output hashes and compiler runtime notices. This modified build retains the libraries' own licenses: LGPLv3 for heic-to and LGPLv3-or-later for libheif/libde265. The existing notice system preserves their copyright and full GPL/LGPL texts, and includes the Emscripten, musl, LLVM and dlmalloc runtime notices.
+
+The source archive supplies actual application inputs, library sources, patches and rebuilding/replacement instructions. The native probe changes both C/C++ version functions, reads their values inside the final browser Worker and decodes real HEIC/HEIF. A wrapper-only rebuild does not establish native source reproduction. See [native checks](Client-Development#heic-native-checks) and the self-contained recipe shipped with the source.
+
+The three library reviews remain `review`. Rebuilding/recombining provides technical evidence for LGPLv3 §4(d)(0); the codec remains embedded in a Worker string, so this mechanism does not establish §4(d)(1) shared-library replacement. Compatibility, source completeness (including compiler/runtime and application dependencies), notices and distribution terms, any applicable installation information, and actual hosting/access/retention require their own assessment. Generic SDK/tool sources are identified and pinned, rather than bundled in full. Neither a successful local check nor an expiring CI artifact establishes the production source-delivery arrangement. See [source delivery](Self-Hosting#corresponding-source-delivery).
+
 ## Manual review
 
 Record a concrete, version-specific review in `web/scripts/license-reviews.json`; do not add broad exceptions just to reduce warnings. Required record fields are `name`, `location`, `version`, `license`, `status`, `reason`, `source`, `reviewedBy`, and `reviewedAt`. Use `status: "pass"` only after inspecting the actual license and usage. Use an empty `license` for absent identifiers and cite the original source.

@@ -30,9 +30,11 @@ Cached Worker scripts preserve their requested URL fragment, including Turbopack
 
 ## HEIC/HEIF fallback
 
-Detect HEIF from MIME, case-insensitive `.heic`/`.heif`, or `ftyp` brands. Try native browser decoding first, then lazily load `heic-to/csp` in an on-device Worker. Ordinary JPEG/PNG/WebP inputs do not load it. Use the first image returned by the library; this does not promise full multi-image, video, Live Photo, or HEIF codec support. Invalid/unsupported files produce an error.
+Detect HEIF from MIME, case-insensitive `.heic`/`.heif`, or `ftyp` brands. Try native browser decoding first, then lazily load the locally vendored CSP build of `heic-to` in an on-device Worker. Ordinary JPEG/PNG/WebP inputs do not load it. Use the first image returned by the library; this does not promise full multi-image, video, Live Photo, or HEIF codec support. Invalid/unsupported files produce an error.
 
 The host must honor `worker-src 'self' blob:` from `public/_headers`. First fallback use needs the decoder assets; offline restart behavior and physical-device support require separate verification.
+
+The vendor module is built from pinned libheif/libde265 C/C++ archives and a public patch. Application builds package those inputs and the rebuild recipe in `out/source/`, linked from `/notice`. Native rebuilding and modified-library tests are separate manual checks; see [client development](Client-Development#heic-native-checks). Retain matching source with deployed JavaScript as described in [self-hosting](Self-Hosting#corresponding-source-delivery).
 
 ## Memory limits and verification
 

@@ -14,6 +14,31 @@ For development, check out the client in `Miroven/` and API beside it in `Mirove
 
 Use `web/package.json` for supported runtime requirements and declared dependencies, `web/package-lock.json` for resolved dependency versions, and `npm ci` to reproduce that lockfile. Installed `node_modules` may be stale; a package version alone does not identify a source snapshot.
 
+### Corresponding source
+
+`npm run build` packages the actual application inputs, pinned HEIC source archives, patches, build scripts, lockfile and public build settings in `out/source/`. Packaging checks the HEIC source/recipe/vendor hashes once on the ordinary build path. `/notice` links the archive, checksum and file manifest. The same process works in a Git checkout, Docker context or extracted download without `.git`.
+
+The packager collects its declared source directories and required root files automatically. Added files, local modifications and deletions are reflected without a file approval list or update command. Untracked files inside included source directories are included too. Keep private material outside those directories. Dependencies, build outputs and private/generated directories are excluded; secret-named files and symlinks inside included roots are rejected. These path checks do not certify the contents of source files.
+
+Extract the archive, restore the values from `BUILD-SETTINGS.json` into the build environment, then run `npm ci` and `npm run build` in `web/`. `REBUILD.md` and the included `tools/heic/README.md` describe application/native rebuilding and modified-library replacement. Preserve the snapshot's repository/web layout.
+
+### HEIC native checks
+
+Ordinary builds use the stored vendor module without Docker. Native commands require Docker with Linux amd64 containers; modified-library browser checks also require Chromium (`npx playwright install --with-deps chromium`). Run from `web/`:
+
+| Command | Purpose |
+| --- | --- |
+| `npm run heic:rebuild` | Rebuild native libraries and wrapper; update vendor outputs and hashes |
+| `npm run heic:verify` | Compare a fresh native/wrapper rebuild with the stored output |
+| `npm run heic:verify:source` | Install and rebuild the downloaded application source, compare the repackaged archive, and reproduce native output |
+| `npm run heic:verify:relink` | Modify both native version functions in a temporary tree, rebuild/recombine, and decode real HEIC/HEIF in Chromium |
+
+The **HEIC source and relinking verification** Actions workflow runs on manual dispatch. General CI keeps its normal application checks; native experiments are separate. Probe output never belongs in an ordinary distribution. Native compile/link execution has no network access; building the pinned tool image and installing locked dependencies require downloads.
+
+The builder pins Node by image digest, Emscripten by release/commit and Debian repositories by snapshot. `EMCC_CORES=1` and `BINARYEN_CORES=1` keep optimizer output independent of host CPU count. A dated libheif patch adapts its Embind pointer call to the pinned SDK, and the recipe replaces the generated CommonJS/AMD adapter with an ES-module export. Upstream precompiled codec inputs are removed before compiling. A temporary CA bundle from Node's public roots plus an optional proxy CA bootstraps HTTPS installation while preserving TLS verification, and is removed from the image.
+
+For small `vfs` environments, export the same builder Dockerfile's root filesystem with Docker's local exporter and explicitly set `HEIC_BUILDER_ROOTFS` to that trusted directory. The alternate backend mounts its tool directories read-only and uses the same SDK/version/hash checks. The standard backend uses the pinned builder image. See [dependency licenses](Dependency-Licenses) and [source delivery](Self-Hosting#corresponding-source-delivery) for distribution boundaries.
+
 ## Local development
 
 From the Miroven root:

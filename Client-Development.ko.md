@@ -16,6 +16,31 @@ CI·Docker의 빌드 런타임은 저장소의 `Dockerfile`과 `.github/workflow
 
 지원 런타임·의존성 선언은 `web/package.json`, 실제 의존성 버전은 `web/package-lock.json`을 확인하고 `npm ci`로 재현합니다. 설치된 `node_modules`는 오래됐을 수 있으며 패키지 버전만으로 소스 시점을 식별하지 않습니다.
 
+### 대응 소스
+
+`npm run build`는 실제 애플리케이션 입력, 고정된 HEIC 소스 아카이브·패치·빌드 스크립트·잠금 파일·공개 빌드 설정을 `out/source/`에 묶습니다. 일반 빌드 경로에서는 패키징 단계에서 HEIC 소스·레시피·vendor 해시를 한 번 검사합니다. `/notice`에서 아카이브·체크섬·파일 명세에 접근합니다. Git checkout·Docker context·다운로드 소스 모두 `.git` 없이 같은 방식으로 동작합니다.
+
+선언된 소스 디렉터리와 필수 루트 파일을 자동 수집하므로 파일별 승인 목록이나 갱신 명령 없이 추가·수정·삭제를 반영합니다. 포함 대상 디렉터리의 미추적 파일도 동봉합니다. 개인 자료는 해당 디렉터리 밖에 보관하세요. 의존성·빌드 출력·비공개 및 생성물 디렉터리는 제외하고, 포함 경로의 비밀정보용 파일명과 심볼릭 링크는 거부합니다. 경로 검사만으로 파일 내용의 비밀정보 부재를 인증하지는 않습니다.
+
+아카이브를 풀고 `BUILD-SETTINGS.json`의 값을 빌드 환경에 설정한 뒤 `web/`에서 `npm ci`, `npm run build`를 실행합니다. 동봉된 `REBUILD.md`와 `tools/heic/README.md`에서 앱·네이티브 재빌드와 수정 라이브러리 교체 방법을 확인합니다. 저장소와 `web/`의 상대 구조를 유지하세요.
+
+### HEIC 네이티브 검증
+
+일반 빌드는 Docker 없이 저장된 vendor 모듈을 사용합니다. 네이티브 명령은 Linux amd64 컨테이너를 지원하는 Docker가 필요하며, 수정 라이브러리 브라우저 검증에는 Chromium도 필요합니다(`npx playwright install --with-deps chromium`). `web/`에서 실행합니다.
+
+| 명령 | 용도 |
+| --- | --- |
+| `npm run heic:rebuild` | 네이티브 라이브러리·래퍼를 재빌드하고 vendor 출력과 해시 갱신 |
+| `npm run heic:verify` | 새 네이티브·래퍼 빌드와 저장된 출력 비교 |
+| `npm run heic:verify:source` | 다운로드 소스의 의존성 설치·앱 빌드·재패키징 해시 비교와 네이티브 출력 재현 |
+| `npm run heic:verify:relink` | 임시 트리에서 두 네이티브 버전 함수를 수정·재빌드·재결합하고 Chromium에서 실제 HEIC·HEIF 디코딩 |
+
+Actions의 **HEIC source and relinking verification** workflow는 수동 실행합니다. 일반 CI는 기존 앱 검사를 수행하며 네이티브 실험은 별도로 실행합니다. probe 출력은 일반 배포물에 포함하지 않습니다. 네이티브 컴파일·링크는 네트워크 없이 수행하지만 고정 도구 이미지 생성과 잠금 의존성 설치에는 다운로드가 필요합니다.
+
+빌더는 Node 이미지 digest, Emscripten 릴리스·커밋, Debian 저장소 snapshot을 고정합니다. `EMCC_CORES=1`, `BINARYEN_CORES=1`로 호스트 CPU 수에 따른 최적화 출력 차이를 방지합니다. 날짜를 표시한 libheif 패치가 고정 SDK에 맞게 Embind 포인터 호출을 조정하며, 레시피는 생성된 CommonJS·AMD 어댑터를 ES-module export로 바꿉니다. 컴파일 전 upstream의 미리 컴파일된 코덱 입력을 제거합니다. HTTPS 설치 초기화에는 Node 공개 루트와 선택적 프록시 CA의 임시 번들을 사용하고 TLS 검증을 유지하며 이미지에서 임시 번들을 제거합니다.
+
+저장 공간이 작은 `vfs` 환경에서는 같은 빌더 Dockerfile의 rootfs를 Docker local exporter로 내보낸 뒤 신뢰하는 디렉터리를 `HEIC_BUILDER_ROOTFS`로 명시합니다. 대체 backend는 도구 디렉터리를 읽기 전용으로 마운트하며 같은 SDK·버전·해시 검사를 사용합니다. 기본 backend는 고정 빌더 이미지입니다. 배포 경계는 [의존성 라이선스](Dependency-Licenses.ko)와 [소스 제공](Self-Hosting.ko#대응-소스-제공)을 참고하세요.
+
 ## 로컬 전용
 
 ```sh
