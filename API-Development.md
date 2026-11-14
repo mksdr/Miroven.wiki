@@ -2,7 +2,18 @@
 
 **English** · [한국어](API-Development.ko)
 
-The API and client have independent release cycles. Paths/commands on this page are relative to the API checkout unless stated otherwise. Requires Python 3.12, PostgreSQL, SMTP, Node.js/npm for contract tooling, and Docker Compose with a Linux engine for container development.
+The API and client have independent release cycles. Paths/commands on this page are relative to the API checkout unless stated otherwise. Requires Python 3.12, PostgreSQL, SMTP, Node.js 26.x with its bundled npm for contract tooling, and Docker Compose with a Linux engine for container development.
+
+The root `.nvmrc` selects Node.js 26, and `package.json` declares support for `>=26 <27`. CI reads `.nvmrc` and selects the latest available 26.x release with `check-latest: true`. If you use nvm, run these commands from the API checkout before installing contract tools:
+
+```sh
+nvm install
+nvm use
+node --version
+npm --version
+```
+
+Confirm that Node reports `v26.x.y`; use the npm bundled with that release. Node.js is needed for development contract tooling only; the API/worker production image uses Python.
 
 ## Development stack
 

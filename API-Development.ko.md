@@ -2,7 +2,18 @@
 
 [English](API-Development) · **한국어**
 
-API와 클라이언트는 독립적으로 릴리스합니다. 명령은 별도 표시가 없으면 API 작업 폴더에서 실행합니다. Python 3.12·PostgreSQL·SMTP와 계약 도구용 Node.js/npm이 필요하며 컨테이너 개발에는 Docker Compose Linux 엔진을 사용합니다.
+API와 클라이언트는 독립적으로 릴리스합니다. 명령은 별도 표시가 없으면 API 작업 폴더에서 실행합니다. Python 3.12·PostgreSQL·SMTP와 계약 도구용 Node.js 26.x 및 해당 버전에 동봉된 npm이 필요하며 컨테이너 개발에는 Docker Compose Linux 엔진을 사용합니다.
+
+루트 `.nvmrc`는 Node.js 26을 선택하고 `package.json`은 `>=26 <27` 지원 범위를 선언합니다. CI는 `.nvmrc`를 읽고 `check-latest: true`로 사용 가능한 최신 26.x 릴리스를 선택합니다. nvm을 사용한다면 계약 도구를 설치하기 전에 API 작업 폴더에서 다음을 실행합니다.
+
+```sh
+nvm install
+nvm use
+node --version
+npm --version
+```
+
+Node 버전이 `v26.x.y`인지 확인하고 해당 릴리스에 동봉된 npm을 사용합니다. Node.js는 개발용 계약 도구에만 필요하며 API/worker 운영 이미지는 Python을 사용합니다.
 
 ## 개발 스택
 
