@@ -162,3 +162,17 @@ Dependabot은 `@types/node`·Docker `node`·GitHub Actions의 major 업데이트
 Release Please는 저장소 전체 변경을 수집해 버전·lockfile·CHANGELOG 갱신 PR을 만들고, 검사를 통과한 릴리스 PR 병합 시 소스 GitHub Release를 발행하도록 구성합니다. 현재 버전 상태와 최초 비교 ref는 `.release-please-manifest.json`·`release-please-config.json`에서 확인하고 초기 이력·복구 절차는 저장소의 릴리스 안내를 따릅니다.
 
 새 **Commit and release policy** 워크플로는 `.github/scripts/`의 Python 3.12 표준 라이브러리 도구로 제목·버전 일치를 검사합니다. GitHub App 변수·secret, squash 메시지, 필수 검사는 별도로 활성화해야 하며 커밋 파일만으로 설정되지 않습니다. App에 필수 검사 우회를 허용하지 않습니다. 초기에는 관리자가 릴리스 PR을 병합합니다. 운영 배포·환경별 ZIP·npm 배포는 추가하지 않으며 정확한 태그를 의도한 공개 URL로 빌드합니다. 초기 검토·검증·복구는 릴리스 안내를 참고하세요.
+
+## 진단 재현 검증
+
+합성 기록·사진 파일명·계정·오류 데이터를 사용합니다. `diagnostic-activity.test.ts`, `diagnostics-collection.test.ts`, 기존 금고 진단 테스트와 HTTP 클라이언트 테스트는 이력 한도·순서·시간, 안전한 분류, 부분 수집, 세대 경계를 검증합니다. `diagnostics-session.test.ts`는 최초 세션 조회와 같은 계정의 재조회 시 이력 보존, 네트워크 실패 시 인증 미확정, 명시적 인증 작업이나 발견한 인증 주체 변경 시 초기화, 로그인 이후 도착한 오래된 응답을 검증합니다.
+
+`diagnostics.spec.ts`는 Chromium·Firefox·iPhone 모방 WebKit에서 오프라인 JSON 내보내기, 저장·사진 실패, 새로고침/잠금 시 삭제와 수집 중 취소를 확인합니다. 기존 지연 로딩·생산 빌드 오프라인 검사도 통과해야 합니다. `npm run verify:fast`와 최종 `npm run verify:full`을 실행하며 API 계측에는 전용 개발 스택의 통합 검사도 필요합니다.
+
+API 진단 모의 시나리오 2개(최초 세션 조회 시 시작 이력 보존, API 실패의 안전한 분류)는 `NEXT_PUBLIC_MIROVEN_API_URL=/api/v1`로 빌드한 뒤 `web/`에서 다음 명령으로 함께 실행합니다.
+
+```sh
+MIROVEN_DIAGNOSTICS_API_UI_TEST=1 npx playwright test tests/e2e/diagnostics.spec.ts --project=chromium -g "configured API diagnostics"
+```
+
+두 시나리오는 합성 API 응답만 가로채며 실제 통합 검사를 대체하지 않습니다. 플래그 미설정 시 또는 Firefox/WebKit에서는 둘 다 명시적으로 건너뜁니다. 로컬 전용 빌드를 보존할 때는 격리된 소스·빌드 복사본을 사용합니다. 통과·실패·건너뜀·환경 제한과 양쪽 소스 커밋을 분리해 기록합니다. 스키마·재현 절차는 [진단](Backup-and-Restore.ko#진단-정보)을 참고하세요.

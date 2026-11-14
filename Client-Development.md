@@ -160,3 +160,17 @@ The contribution policy requires Conventional Commit PR titles and squash merge 
 Release Please is configured to collect repository-wide changes, propose synchronized version/lockfile/CHANGELOG updates, and publish a source GitHub Release when its checked release PR is merged. Current version state and the first-run comparison ref are defined in `.release-please-manifest.json` and `release-please-config.json`; bootstrap history and recovery instructions live in the repository's release guide.
 
 The new **Commit and release policy** workflow validates titles and synchronized versions using Python 3.12 standard-library scripts in `.github/scripts/`. GitHub App variable/secret, squash-message settings and required checks need separate activation; committed files do not configure them. The release App must not bypass checks. Initially a maintainer merges release PRs; no production deployment, environment-specific ZIP or npm publication is added. Build the selected tag with the intended public URLs. See the release guide for first-run review, tests and recovery.
+
+## Diagnostic reproduction checks
+
+Use synthetic entries, photo names, accounts and error payloads. `diagnostic-activity.test.ts`, `diagnostics-collection.test.ts`, the diagnostics vault tests and HTTP client tests check event bounds/order/timing, safe classification, partial collection and generation fencing. `diagnostics-session.test.ts` covers history preservation during initial session discovery and same-account refreshes, unresolved authentication after network failure, resets on explicit authentication actions or discovered identity changes, and stale responses after login.
+
+`diagnostics.spec.ts` runs in Chromium, Firefox and iPhone-emulated WebKit for offline JSON export, write/image failures, reload/lock cleanup and cancellation during collection. Existing lazy-feature and production offline checks must still pass. Run `npm run verify:fast` and final `npm run verify:full`; API instrumentation also requires the dedicated integration stack.
+
+For both mocked API diagnostics scenarios (initial session discovery preserving startup history and safe API failure classification), build with `NEXT_PUBLIC_MIROVEN_API_URL=/api/v1`, then run from `web/`:
+
+```sh
+MIROVEN_DIAGNOSTICS_API_UI_TEST=1 npx playwright test tests/e2e/diagnostics.spec.ts --project=chromium -g "configured API diagnostics"
+```
+
+These scenarios intercept only synthetic API responses and do not replace real integration. Without the flag, or in Firefox/WebKit, both are explicitly skipped. Use an isolated source/build copy when retaining a local-only export. Record passes, failures, skips, environment limits and both source commits separately. See [diagnostics](Backup-and-Restore#diagnostics) for schema and reproduction guidance.

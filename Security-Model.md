@@ -37,3 +37,11 @@ Close/reload all old-version tabs after updating: old JavaScript cannot be retro
 The PIN is still a convenience lock with limited offline entropy. This change does not defend against a compromised client/browser, XSS, OS memory inspection, or someone accessing an already unlocked tab.
 
 On a fresh PIN-protected session, encrypted draft restoration waits until the vault is unlocked. Autosave starts only after restoration completes, so an empty locked-session editor cannot overwrite or delete the saved draft.
+
+## Diagnostic activity privacy
+
+The in-memory diagnostic recorder accepts fixed operation labels and allowlisted error categories only. It excludes journal/search/input values, filenames, entry/account/blob identifiers, request/response payloads, addresses, credentials, error messages and stacks.
+
+Generation resets clear history and reject stale completions/downloads on lock, pagehide, explicit sign-in/sign-out, account deletion, subsequent discovered identity changes and local reset. Explicit sign-in resets history even for the same account. The first session lookup and later same-account refreshes preserve startup history and pending completions; an initial network failure leaves authentication unresolved (`null`). After the first resolved session, discovering a different identity or session expiry resets history. Export before signing in as well as before locking, reloading or signing out.
+
+History is neither persisted nor uploaded automatically. Export still contains potentially identifying metadata such as user agent, time zone, viewport and activity timing; inspect before sharing. This does not change encryption, account isolation, API or backup formats. See [diagnostics](Backup-and-Restore#diagnostics).

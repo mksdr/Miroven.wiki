@@ -27,9 +27,19 @@ Recovery-code spaces/hyphens are ignored. The code needs 40 secret characters pl
 
 ## Diagnostics
 
-Diagnostics code is loaded on Account open and at the download handler; it is excluded from journal startup's eager dependency path. A loading/error state disables only its download and offers retry, independently of backup readiness.
+The lightweight activity recorder is included in journal startup. Report generation and download code (`app/lib/diagnostics.ts`) is loaded on Account open and at the download handler; it is excluded from startup's eager dependency path. A loading/error state disables only its download and offers retry, independently of backup readiness.
 
 Account diagnostics JSON includes app version, time, browser, language, theme, connectivity, entry count, count of entries with photos, pending-operation/conflict counts, PIN/lock status, and storage estimates. `entriesWithImageCount` counts each entry with at least one legacy `image` or current `images[]` photo once, not the total number of photos. Entry-derived counts are zero while the vault is locked. It excludes entry text, photos, recovery codes, and keys. Metadata can still help identify someone: inspect it before sharing.
+
+Diagnostics schema version `2` retains the previous fields and adds `activity`, `runtime`, and `collectionStatus`. The lightweight recorder is eager; report generation and download remain lazy. `activity` keeps the latest 200 start/completion events in this tab's memory, with sequence, local operation number, elapsed time, duration and success/failure/cancellation. Events cover journal operations, image processing/loading, PIN, backup/recovery, sync/conflict resolution, API route categories, Account module loading, connectivity, visibility, unhandled errors and Service Worker events. It never stores inputs, entry/account/blob identifiers, filenames, URLs, headers, bodies, error messages or stacks; errors use fixed type/code allowlists. No activity is persisted or automatically uploaded.
+
+`runtime` includes viewport/scale, time zone, browser/standalone mode, API configuration presence (without its address), known authentication/sync status and Service Worker support/control. Unknown authentication/sync state is `null`. `collectionStatus` distinguishes `ok`, `failed`, `unsupported`, and `locked`: legacy zero/false/null fallbacks are not evidence that a failed measurement succeeded. A measured zero storage estimate is `"0.0"`.
+
+Reload, pagehide, vault lock, explicit sign-in/sign-out, account deletion, subsequent discovered identity changes and local reset erase prior activity. Explicit sign-in clears history even for the same account. Completions started before a reset cannot refill it. A report/download crossing that boundary is cancelled. Counts remain zero when locked; no migration of vault, API or backup data is needed.
+
+The first session lookup preserves startup history and pending completions whether it discovers a signed-in or signed-out session. Later same-account refreshes also preserve them. A network failure during the initial lookup leaves authentication unresolved (`runtime.authenticated: null`); a successful retry still preserves startup history. Once a session has been resolved, discovering a different identity or session expiry clears history.
+
+On a failure, keep the tab open and export from Account before reloading, locking, signing in or signing out. Inspect metadata before sharing, then reproduce with synthetic data on the reported browser/version using the event order. This is a diagnostic aid, not a recording that can replay personal data; crashes or unavailable Account UI have no separate export path.
 
 ## Authenticated backup v2 and migration
 
