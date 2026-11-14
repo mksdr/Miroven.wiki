@@ -4,7 +4,7 @@
 
 Miroven-API synchronization contract. Exact request/response schemas are defined by `contracts/openapi.json` in the API checkout. All routes below have prefix `/api/v1`. Ownership comes from session cookies; mutations require Origin and `X-CSRF-Token`, not a body user ID.
 
-Deploy the current API with its full Alembic `head`, including `0005_subscriptions` for effective quota queries. `0004_attachments` describes the multi-photo minimum, not the full current schema.
+Deploy the current API with its full Alembic `head`, including `0005_subscriptions` for effective quota queries and `0006_sync_budgets` for sync database accounting. `0004_attachments` describes the multi-photo minimum, not the full current schema.
 
 ## Envelopes
 
@@ -105,3 +105,26 @@ The default Free journal quota is 10,000 per account including tombstones but ex
 For S3 set `MIROVEN_STORAGE_BACKEND=s3`, `MIROVEN_S3_BUCKET`, `MIROVEN_S3_REGION`, and optionally `MIROVEN_S3_ENDPOINT_URL` for compatible providers. Supply access/secret together or use the SDK IAM credential chain. The API does not create buckets or configure public policies. Grant GetObject/PutObject/DeleteObject for the server prefix; keep the bucket private. Verify `If-None-Match` and SDK request compatibility with the real provider. Changing backend/bucket/prefix does not migrate existing files.
 
 Shared storage/API tests use local storage and Moto, not actual AWS/other-provider permissions/TLS/operations. Docker smoke checks encrypted entry/photo round trips with existing AAD between two HTTP clients and local volumes. See [validation boundaries](API-Validation) for browser/physical-device scope.
+
+## Account-wide sync database budgets
+
+Migration `0006_sync_budgets` is part of the current required Alembic head. It backfills the UTF-8 JSON byte count of existing current documents and change history without deleting content or idempotency receipts. Stop API/worker writers and take a paired backup before upgrade. The backfill scans existing documents and locks `sync_states`; allow a maintenance window on large databases. Downgrade removes only the new accounting columns, retaining journal data, but the old server no longer enforces these protections. Re-upgrade recalculates usage and starts a new hourly window.
+
+These positive account-wide operational settings apply to every plan, independently of blob quotas and subscription overrides:
+
+| Setting | Default | Meaning |
+| --- | --- | --- |
+| `MIROVEN_SYNC_STORAGE_QUOTA_BYTES` | 134217728 (128 MiB) | Logical JSON bytes in current entry/profile/tombstone documents plus retained change history |
+| `MIROVEN_SYNC_OPERATION_LIMIT` | 1000000 | Lifetime accepted operations/receipts, using the monotonically increasing sync head |
+| `MIROVEN_SYNC_HOURLY_OPERATIONS` | 20000 | Successful new operations per UTC clock hour |
+| `MIROVEN_SYNC_HOURLY_BYTES` | 67108864 (64 MiB) | Successful new documents' logical JSON ingress bytes per UTC clock hour |
+
+Document bytes use UTF-8 JSON with the same separators as PostgreSQL `JSONB::text` for the validated sync schema; they include base64 ciphertext, envelope fields, IDs, revisions, metadata, and attachment IDs. A write replaces the current document and adds a full history copy, so charge `2 * new_document_bytes - previous_current_document_bytes`. This is not compressed database/index/WAL/disk usage. `/account/usage.storage_bytes` remains blob-only. No request, response, encryption, AAD, revision, or cursor encoding changes are introduced.
+
+The authenticated user lock serializes reservations, new documents/history/receipts, and maintenance. Commit/validation/storage-reference failures roll back the reservation. Exact operation-ID retries return their original receipt before checking any budgets and do not consume another slot; mismatched retries still return `operation_mismatch`. Receipt records remain for the account lifetime: they are not silently evicted. On reaching the lifetime cap, new writes (including deletion operations) require an operator to review/raise configuration; history cleanup does not reset the sync head. Account deletion remains available.
+
+New growth exceeding the byte budget returns 409 `sync_storage_limit`; the receipt cap returns 409 `sync_operation_limit`; the hourly count or byte cap returns 429 `sync_rate_limited`. The existing client retains the pending operation for these errors, rather than treating them as revision conflicts or acknowledging them. Read access and snapshot recovery continue at a write limit. Hourly limits reset at UTC hour boundaries; a write larger than the entire hourly byte budget needs a configuration change. Defaults allow large offline queues to drain over multiple hours.
+
+Retention cleanup releases only pruned history bytes under the same lock and preserves receipts/cursors/blob references. Lowered limits or migrated over-limit data are not deleted; net byte-reducing writes may proceed while over the document quota, subject to the receipt/hourly caps. Current-document bytes cannot be reclaimed by aging history. Adjust capacity after reviewing real usage and keep originals/backups.
+
+Snapshot copies are excluded from the primary write budget so recovery remains usable. Each frozen copy retains at most the current-document bytes present when it is created, with at most `max_snapshots` copies per account (default five, TTL one hour). Lowering the budget or shrinking documents does not shrink existing snapshots before expiry, and grandfathered over-limit data can produce larger snapshots. Retention and expired-snapshot cleanup must keep running. Receipt metadata is bounded by the lifetime operation cap and fixed-size validated result fields. Actual total disk use and aggregate usage across accounts still need operational monitoring/capacity management.

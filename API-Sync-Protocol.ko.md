@@ -7,7 +7,7 @@ Miroven-API의 동작과 운영 계약을 설명합니다. API와 클라이언�
 
 현재 서버·클라이언트의 동기화 계약. 요청·응답 전체 타입은 `contracts/openapi.json` (API 소스의 기준 명세)가 기준이다.
 
-현재 API는 실제 적용 한도 조회용 `0005_subscriptions`를 포함한 Alembic `head` 전체를 적용해 배포한다. `0004_attachments`는 다중 사진의 최소 요구이지 현재 전체 스키마가 아니다.
+현재 API는 실제 적용 한도 조회용 `0005_subscriptions`와 동기화 DB 집계용 `0006_sync_budgets`를 포함한 Alembic `head` 전체를 적용해 배포한다. `0004_attachments`는 다중 사진의 최소 요구이지 현재 전체 스키마가 아니다.
 
 ## 경계와 형식
 
@@ -132,3 +132,26 @@ Free 기본 한도는 프로필을 제외하고 tombstone을 포함해 계정당
 필요한 객체 권한은 해당 서버 prefix의 GetObject·PutObject·DeleteObject이며 bucket은 private이어야 한다. `If-None-Match` 및 사용 중인 SDK의 요청 형식을 지원하는지 실제 제공업체에서도 확인한다. backend·bucket·prefix를 바꾸어도 기존 파일이 자동 이전되지는 않는다.
 
 공통 저장소·API 테스트는 로컬과 Moto S3 에뮬레이터에서 수행한다. 실제 AWS·타 S3 제공업체의 권한·TLS·운영 동작을 검증한 결과로 간주하지 않는다. Docker smoke는 기본 로컬 볼륨과 두 HTTP 클라이언트 사이에서 기존 AAD 형식의 암호화 기록·사진 왕복을 확인한다. 브라우저·실기기 검증 한계는 [검증 범위](API-Validation.ko)를 따른다.
+
+## 계정별 동기화 DB 예산
+
+현재 서버는 Alembic head에 포함된 `0006_sync_budgets`가 필요하다. 기존 현재 문서와 변경 이력의 UTF-8 JSON 바이트 사용량을 역산하며 콘텐츠·재시도 영수증은 지우지 않는다. API/worker 쓰기를 중지하고 DB·blob 쌍 백업 후 업그레이드한다. 기존 문서를 스캔하고 `sync_states`를 잠그므로 큰 DB에는 점검 시간을 확보한다. downgrade는 새 집계 열만 제거해 기록은 보존하지만 구버전 서버에는 보호 한도가 없다. 다시 upgrade하면 사용량을 재계산하고 새 시간 구간을 시작한다.
+
+다음 양수 설정은 blob 한도·구독별 재정의와 독립적으로 모든 플랜의 각 계정에 적용된다.
+
+| 설정 | 기본값 | 의미 |
+| --- | --- | --- |
+| `MIROVEN_SYNC_STORAGE_QUOTA_BYTES` | 134217728 (128 MiB) | 현재 기록·프로필·tombstone 및 보존 변경 이력의 논리 JSON 바이트 |
+| `MIROVEN_SYNC_OPERATION_LIMIT` | 1000000 | 단조 증가 sync head로 집계한 계정 수명 전체의 승인 operation/영수증 수 |
+| `MIROVEN_SYNC_HOURLY_OPERATIONS` | 20000 | UTC 시계 시간당 성공한 새 operation 수 |
+| `MIROVEN_SYNC_HOURLY_BYTES` | 67108864 (64 MiB) | UTC 시계 시간당 성공한 새 문서의 논리 JSON 유입 바이트 |
+
+문서 바이트는 검증된 sync 스키마에서 PostgreSQL `JSONB::text`와 같은 구분자를 쓰는 UTF-8 JSON 크기다. base64 암호문·봉투·ID·revision·메타데이터·첨부 ID를 포함한다. 쓰기는 현재 문서를 교체하고 이력 전체 사본을 추가하므로 `2 * 새 문서 바이트 - 이전 현재 문서 바이트`를 반영한다. 압축된 DB·인덱스·WAL·실제 디스크 크기는 아니며 `/account/usage.storage_bytes`는 계속 blob만 집계한다. 요청·응답·암호화·AAD·revision·cursor 형식은 유지한다.
+
+사용자 행 잠금 아래 예약·문서·이력·영수증 및 유지보수를 직렬화한다. commit·검증·파일 참조 실패는 예약도 rollback한다. 동일 operation-ID의 정확한 재시도는 모든 한도 검사 전에 원래 영수증을 반환하며 예산을 다시 사용하지 않는다. 다른 payload의 재시도는 계속 `operation_mismatch`다. 영수증은 계정 수명 동안 유지하며 임의로 제거하지 않는다. 수명 한도에 도달하면 삭제 operation을 포함한 새 쓰기는 운영자가 사용량을 검토하고 설정을 높여야 한다. 이력 정리는 head를 초기화하지 않으며 계정 삭제는 계속 가능하다.
+
+바이트 한도를 초과하는 증가는 409 `sync_storage_limit`, 영수증 한도는 409 `sync_operation_limit`, 시간당 수·바이트 한도는 429 `sync_rate_limited`다. 기존 클라이언트는 이를 revision 충돌이나 승인으로 처리하지 않고 pending operation을 보존한다. 쓰기 한도에 도달해도 읽기와 snapshot 복구는 가능하다. 시간당 한도는 UTC 정시에 초기화되며 단일 문서가 시간당 바이트 예산 전체보다 크면 설정 변경이 필요하다. 큰 오프라인 큐는 여러 시간에 걸쳐 전송할 수 있다.
+
+보존 기간이 지난 이력만 같은 잠금 아래 제거하고 해당 바이트를 반환한다. 영수증·커서·파일 참조는 보존한다. 설정을 낮추거나 기존 데이터가 새 한도보다 커도 콘텐츠를 지우지 않으며, 논리 바이트를 줄이는 쓰기는 영수증·시간당 한도 내에서 허용한다. 현재 문서가 차지하는 공간은 이력 만료만으로 반환되지 않는다. 실사용량을 검토해 용량을 조정하고 원본·백업을 유지한다.
+
+복구를 위해 snapshot 사본은 기본 쓰기 예산에서 제외한다. 각 고정 사본은 생성 시점의 현재 문서 바이트만 복사하며 계정당 최대 `max_snapshots`개다(기본 5개, TTL 1시간). 한도를 낮추거나 현재 문서를 줄여도 기존 snapshot은 만료 전에 작아지지 않으며, 기존 초과 데이터는 더 큰 snapshot을 만들 수 있다. 이력 및 만료 snapshot 정리를 계속 실행해야 한다. 영수증 메타데이터는 수명 operation 한도와 검증된 고정 크기 결과 필드로 제한한다. 실제 전체 디스크 사용량과 여러 계정의 합계는 별도로 용량 관리·모니터링한다.
