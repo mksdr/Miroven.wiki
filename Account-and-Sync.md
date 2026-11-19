@@ -51,6 +51,6 @@ If connectivity prevents confirmation of server acceptance, do not automatically
 
 ## Local reset and account changes
 
-While signed out, use local-vault reset and the displayed confirmation phrase. This deletes this origin's IndexedDB entries, photos, keys, PIN, and Outbox, leaving the server, other devices, and exported files intact. Same-origin tabs receive a reset notification and clear displayed entries.
+While signed out, use local-vault reset and the displayed confirmation phrase. This deletes this origin's IndexedDB entries, photos, keys, PIN, and Outbox, leaving the server, other devices, and exported files intact. The current tab clears its displayed entries and recent searches when the reset completes. Other open tabs on the same origin do the same when they receive the reset notification.
 
 Before switching accounts, back up, sign out, then explicitly reset the local vault. API/account binding and server ownership checks prevent accidental upload under a changed cookie account. See [architecture](Architecture) and [security](Security-Model).
