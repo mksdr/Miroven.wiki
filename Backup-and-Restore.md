@@ -17,6 +17,8 @@ If PIN locking is configured, remove it in Account settings using the current PI
 
 Import does not overwrite existing entries, envelopes, Outbox, or cursors. Export rejects a locked vault, missing recoverable envelope, old-format records, or invalid ciphertext. Backups allow at most 100 MiB and 100,000 entries/Outbox operations each, using v3 encrypted entries. Text, photos, and keys are encrypted, but IDs, revisions, times, sizes, and sync state can be visible in outer JSON. Do not edit it; see [format details](Cryptographic-Format).
 
+Clearing the local vault cancels any pending backup import, including imports started in another tab. To restore afterward, enter the recovery code again and choose the backup file. The app keeps a local reset token in IndexedDB to enforce this across tabs. Backups and synchronization exclude the token.
+
 The backup contains this device's entries, photos, and Outbox. It excludes remote changes not yet received, recovery codes, drafts, and recent searches. Export sets the API cursor to zero; restore establishes a fresh API/account binding and reconciles a full snapshot without reusing the old signed cursor.
 
 ## Another device or address
