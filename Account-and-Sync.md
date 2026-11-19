@@ -55,4 +55,8 @@ While signed out, use local-vault reset and the displayed confirmation phrase. T
 
 Once a reset commits, pending recent-search updates and legacy search migration from before the reset cannot change the stored list, even in tabs that miss the notification. The same rule applies when account deletion clears the matching local vault.
 
+Reset also removes the stored draft and cancels earlier draft saves, clears, and migrations. A pending write from another tab cannot restore the old draft or erase a new draft written after reset.
+
+Entry saves and edits started before a reset are cancelled if they reach storage after the reset. This includes photos still being prepared for saving.
+
 Before switching accounts, back up, sign out, then explicitly reset the local vault. API/account binding and server ownership checks prevent accidental upload under a changed cookie account. See [architecture](Architecture) and [security](Security-Model).
