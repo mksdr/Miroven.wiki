@@ -2,11 +2,11 @@
 
 [English](Client-Performance) · **한국어**
 
-선택 실행하는 초기 실행·입력 검사는 제품용 벤치마크 경로를 추가하지 않고 프로덕션 정적 빌드를 측정합니다. `verify:full`·API 통합·기능 검증용 [오프라인·업데이트 검사](PWA-and-Updates.ko)와 별도입니다.
+이 성능 검사는 프로덕션 정적 빌드에서 첫 실행과 입력 성능을 측정합니다. 제품에 측정 전용 경로를 추가하지 않습니다. `verify:full`, API 통합 검사, [오프라인·업데이트 기능 검사](PWA-and-Updates.ko)와 별도로 실행하세요.
 
 ## 실행
 
-전용 로컬 전용 빌드와 임시 브라우저 컨텍스트를 사용합니다. 빌드할 때 `NEXT_PUBLIC_MIROVEN_API_URL`을 설정하지 않거나 비워 두고 운영 API·외부 배포·기존 브라우저 프로필을 사용하지 않습니다. 고정 의존성·Playwright Chromium·OpenSSL을 준비하고 3101/3102 포트를 비운 뒤 `web/`에서 실행합니다.
+API를 연결하지 않은 빌드와 임시 브라우저 환경을 사용하세요. 빌드할 때 `NEXT_PUBLIC_MIROVEN_API_URL`을 설정하지 않거나 비워 두세요. 운영 API, 외부 배포 주소, 기존 브라우저 프로필은 측정에 사용하지 않습니다. 잠금 파일에 지정된 의존성, Playwright Chromium, OpenSSL을 준비하고 3101·3102 포트를 비운 뒤 `web/`에서 실행하세요.
 
 ```sh
 npm ci
@@ -24,7 +24,7 @@ npm run perf:built
 Remove-Item Env:MIROVEN_PERF_RUNS
 ```
 
-기본값은 시나리오당 표본 10회와 별도 진단 1회이며 worker 1개·재시도 없음입니다. `tests/performance/server.mjs`는 압축하지 않는 정적 테스트 서버의 3102 포트를 프록시해 `https://127.0.0.2:3101`에서 제공합니다. Git에서 제외된 `.local/performance-tls/`에 하루짜리 인증서를 만들며 인증서 예외는 임시 테스트 브라우저에만 적용합니다. 이 origin은 앱의 localhost Service Worker 등록 제외를 피하기 위한 것입니다.
+시나리오별로 기본 10회 측정하고 별도로 진단을 한 번 실행합니다. 워커는 하나이며 실패하더라도 재시도하지 않습니다. `tests/performance/server.mjs`가 3102 포트의 비압축 정적 테스트 서버를 `https://127.0.0.2:3101`에 연결합니다. 하루짜리 인증서를 Git에서 제외하는 `.local/performance-tls/`에 만들고, 인증서 예외는 임시 테스트 브라우저에만 적용합니다. 이 주소에서는 앱이 Service Worker를 등록하므로 프로덕션과 같은 등록 경로를 측정할 수 있습니다.
 
 ## 방법과 지표
 
@@ -40,7 +40,7 @@ Remove-Item Env:MIROVEN_PERF_RUNS
 
 - **작성 가능 시간:** 탐색 시작부터 활성 작성창을 확인한 첫 animation frame까지입니다. 입력 후 저장 버튼 활성화도 확인합니다. 사용자가 입력하는 시간과 이후 디스크 쓰기는 포함하지 않습니다. 초안 복원은 별도로 측정하고 재방문 입력은 복원을 기다립니다.
 - **입력 지연:** 신뢰된 문자 keydown 시각부터 textarea input 이후 두 번의 `requestAnimationFrame`까지입니다. paint 기회와 스케줄링 오버헤드를 포함하며 현장 INP나 픽셀 단위 표시 측정이 아닙니다. 35ms 간격의 두 입력 구간 사이에 510ms를 두어 500ms 자동 저장 debounce 경계를 지납니다. 모든 키가 디스크 쓰기와 겹쳤다는 의미는 아닙니다.
-- **긴 작업과 크기:** 입력이 마무리될 때까지 long task와 JS/CSS resource timing을 수집합니다. 압축하지 않으므로 gzip/Brotli 운영 전송량을 뜻하지 않습니다. `npm run check:bundle`은 초기 HTML에 연결된 비압축 JS/CSS를 별도로 측정합니다. Service Worker precache는 초기 자산 외 지연 자산도 가져올 수 있습니다.
+- **긴 작업과 크기:** 입력이 마무리될 때까지 long task와 JS/CSS resource timing을 수집합니다. 압축하지 않으므로 gzip/Brotli 운영 전송량을 뜻하지 않습니다. `npm run check:bundle`은 초기 HTML에 연결된 비압축 JS/CSS를 별도로 측정합니다. Service Worker 사전 캐시는 초기 자산 외 지연 자산도 가져올 수 있습니다.
 - **진단 실행:** 열한 번째 실행의 Chromium CPU 프로파일은 통계에서 제외합니다. 재방문에서는 오프라인 새로고침·기록 표시·초안 복원도 시간 표본과 별도로 확인합니다.
 - **집계:** p50/p95는 nearest rank이며 입력 표본은 여러 실행의 키 표본을 합칩니다. 탐색 표본 10개의 p95는 사실상 최댓값입니다. 원시 값을 보관하고 작은 차이는 반복 측정한 뒤 해석합니다.
 
@@ -52,7 +52,7 @@ Git에서 제외된 `test-results/performance/`에 시나리오별 `measurements
 
 ## PR #28의 과거 측정
 
-아래는 [PR #28](https://github.com/mksdr/Miroven/pull/28)에서 계정 코드를 분리한 뒤 보고한 수치입니다. 후속 Network First·전체 실행 자산 precache·Worker/업데이트 보완 **이전** 결과이며 최종 병합 코드의 측정이나 이번 Wiki 작업에서 새로 실행한 결과가 아닙니다.
+아래는 [PR #28](https://github.com/mksdr/Miroven/pull/28)에서 계정 코드를 분리한 뒤 보고한 수치입니다. 후속 Network First·전체 실행 자산 사전 캐시·Worker/업데이트 보완 **이전** 결과이며 최종 병합 코드의 측정이나 이번 Wiki 작업에서 새로 실행한 결과가 아닙니다.
 
 | 지표 | 원본 | 계정 코드 분리 |
 | --- | ---: | ---: |

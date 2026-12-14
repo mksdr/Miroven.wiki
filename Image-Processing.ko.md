@@ -4,7 +4,6 @@
 
 코덱 패키지의 실제 버전은 `web/package-lock.json`, 의존성 선언은 `web/package.json`에서 확인합니다.
 
-
 [문서 허브](Home.ko)
 
 JPEG·PNG·WebP·HEIC·HEIF 원본을 기기에서 WebP로 변환합니다. 사진을 외부 변환 서버에 업로드하지 않습니다. 2 MiB 초과 원본도 처리하며, **최종 WebP가 `2,000,000` bytes 이하일 때만 첨부**합니다.
@@ -28,7 +27,7 @@ JPEG·PNG·WebP·HEIC·HEIF 원본을 기기에서 WebP로 변환합니다. 사�
 ## Safari 등 WebP 저장 미지원 환경
 
 - WebP 표시 지원과 Canvas의 WebP 인코딩 지원은 다릅니다. 브라우저 이름·버전 대신 실제 `toBlob` 결과의 MIME으로 판단합니다.
-- 기본 인코더가 PNG를 반환하면 `@jsquash/webp`을 지연 로딩합니다. 축소된 픽셀만 별도 Worker에서 WebAssembly로 인코딩하며 사진을 외부로 전송하지 않습니다.
+- Canvas가 PNG처럼 WebP가 아닌 MIME 타입을 반환하면 `@jsquash/webp`를 불러옵니다. 별도 Worker는 축소한 픽셀을 WebAssembly로 인코딩합니다. 사진을 외부로 전송하지 않습니다. Worker는 메시지에 출처가 있고 해당 출처가 자신의 출처와 다르면 처리하지 않습니다.
 - 동일한 품질·해상도·최종 byte 제한을 적용하고, RIFF/WebP 시그니처를 확인합니다. 변환이 끝나거나 실패하면 Worker를 종료해 인코더 메모리를 해제합니다.
 - CSP의 `script-src`에 WebAssembly 실행만 허용하는 `'wasm-unsafe-eval'`이 필요합니다. JavaScript `'unsafe-eval'`과 `'unsafe-inline'`은 허용하지 않습니다. 정적 빌드의 `out/_headers`가 실제 호스팅에서도 적용되어야 합니다.
 - 첫 사용과 오프라인 재시작 시에는 인코더 코드·WASM 파일을 내려받을 연결이 필요할 수 있습니다. 로딩·실행 실패 시 재시도 안내를 표시합니다.
@@ -36,7 +35,7 @@ JPEG·PNG·WebP·HEIC·HEIF 원본을 기기에서 WebP로 변환합니다. 사�
 
 ## 캐시된 Worker 전달
 
-캐시된 Worker 스크립트는 Safari의 Turbopack `#params` 초기화 정보 등 요청 URL fragment를 보존합니다. Service Worker가 본문·상태·CSP/MIME 헤더를 유지하고 원래 응답 URL이 없는 새 응답으로 제공하기 때문입니다. `npm run build` 후 `npm run test:offline`으로 Chromium·iPhone 모의 WebKit에서 활성화·새로고침 후 캐시된 Worker의 실제 WebP WASM 변환을 검증합니다. 온라인 회귀 검사이며 별도 WASM·미디어는 실행 자산 precache에서 제외하므로 오프라인 WASM 가용성까지 입증하지 않습니다. [PWA·업데이트](PWA-and-Updates.ko)를 참고하세요.
+캐시된 Worker 스크립트는 Safari의 Turbopack `#params` 초기화 정보 등 요청 URL fragment를 보존합니다. Service Worker가 본문·상태·CSP/MIME 헤더를 유지하고 원래 응답 URL이 없는 새 응답으로 제공하기 때문입니다. `npm run build` 후 `npm run test:offline`으로 Chromium·iPhone 모의 WebKit에서 활성화·새로고침 후 캐시된 Worker의 실제 WebP WASM 변환을 검증합니다. 온라인 회귀 검사이며 별도 WASM·미디어는 실행 자산 사전 캐시에서 제외하므로 오프라인 WASM 가용성까지 입증하지 않습니다. [PWA·업데이트](PWA-and-Updates.ko)를 참고하세요.
 
 ## HEIC·HEIF 처리
 

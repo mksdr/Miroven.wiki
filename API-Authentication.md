@@ -87,7 +87,7 @@ Changing `MIROVEN_SECRET_KEY` invalidates existing sessions/code verifiers and p
 
 Production rejects development secrets, HTTP origins, and development database passwords. Authenticated production SMTP requires STARTTLS. `compose.yaml` is development; use `compose.production.yaml` for integrated production or `compose.api.yaml` for an API-only host. TrueNAS uses the installer and generated Compose from `deploy/truenas/manage.py` and `deploy/truenas/compose.template.json`; there is no standalone `compose.truenas.yaml`. See [deployment](API-Deployment).
 
-Default Uvicorn examples do not trust proxy headers. Configure trusted proxies explicitly or IP-based limits will be incorrect. General JSON bodies are limited to 64 KiB, sync push to 128 KiB; file streaming defaults to 4 MiB and thirty seconds. See [sync protocol](API-Sync-Protocol) and [deployment](API-Deployment).
+Default Uvicorn examples do not trust proxy headers. Configure trusted proxies explicitly or IP-based limits will be incorrect. General JSON bodies are limited to 64 KiB, sync push to 128 KiB; file streaming has a default transfer deadline of thirty seconds and uses the effective account file limit (Free default 4 MiB, Pro default 16 MiB). See [sync protocol](API-Sync-Protocol) and [deployment](API-Deployment).
 
 Errors must not disclose input values, SQL, or secrets; generate request IDs server-side. Do not log emails, codes, cookies, or plaintext. Preserve the AGPL source-access requirements for the version operated and record image provenance.
 

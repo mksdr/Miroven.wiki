@@ -8,7 +8,7 @@ The client stores a private profile in the same encrypted vault as journal entri
 
 Display name: 1–30 characters; Bio: 0–160; display ID: 3–20 ASCII letters, digits, or underscores, without uniqueness checks. Defaults are language-dependent Me/나 and `@private`; changing language does not rename a saved profile.
 
-Images accept PNG/JPEG/WebP up to 20 MB and resize proportionally to at most 100×100px without upscaling. Canvas re-encodes PNG and drops original metadata. Display is circular; resetting the image shows the name's first character.
+The client accepts PNG, JPEG, and WebP up to 20 MiB (20,971,520 bytes) and resizes proportionally to at most 100×100px without upscaling. The resulting PNG data URL must be at most 60,000 characters. Canvas re-encodes PNG and drops original metadata. Display is circular; resetting the image shows the name's first character.
 
 Profile edit buttons stay disabled and report a busy state while the current profile is loading. Composer readiness alone does not imply that the separate profile read has completed.
 

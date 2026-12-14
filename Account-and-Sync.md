@@ -2,7 +2,7 @@
 
 **English** · [한국어](Account-and-Sync.ko)
 
-The client uses the configured Miroven-API for remote features. With no API configured, it works locally without sign-in. The server must support account deletion and multi-photo attachments; multi-photo support requires `0004_attachments`, and the current API requires its full Alembic `head`, including `0005_subscriptions` for account/limit queries.
+The client uses the configured Miroven-API for remote features. With no API configured, it works locally without sign-in. The server must support account deletion and multi-photo attachments; multi-photo support starts at `0004_attachments`. Apply the deployed API's full Alembic `head`, including `0005_subscriptions` for account limits and `0006_sync_budgets` for sync database accounting.
 
 ## Opening Account
 
@@ -43,7 +43,7 @@ Sign out on this device revokes the current session; sign out everywhere revokes
 4. Enter the code and the confirmation phrase displayed in the UI. Wrong/expired codes preserve entries and allow retry.
 5. On server acceptance, all sessions are revoked immediately and the UI displays deletion progress. A worker removes database rows/files; if cleanup fails, access remains blocked and an operator can retry.
 
-Clear the current vault, pending entries, and PIN only if it is bound to this API/account. Preserve vaults bound elsewhere and unbound local entries. Other devices' local copies and exported backups need separate removal. Server backups default to at most seven days; confirm actual operator policy.
+Clear the current vault, pending entries, and PIN only if it is bound to this API/account. Preserve vaults bound elsewhere and unbound local entries. Other devices' local copies and exported backups need separate removal. The [API operating guide](API-Operations#backup-retention-and-deletion-ledger) specifies a default policy of at most seven days. Confirm the actual retention period with the operator.
 
 Store the deletion-status receipt in this tab's sessionStorage, scoped by API URL. A reload can resume status checks; the receipt is sent only in a header, excluded from URLs/diagnostics, and grants no other API privileges. It expires 30 days after the request. Closing the tab or clearing storage may lose status access but does not stop server cleanup. Acknowledging completion removes the receipt.
 

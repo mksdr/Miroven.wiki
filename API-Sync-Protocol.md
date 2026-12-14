@@ -83,7 +83,7 @@ Client recovery must collect all pages in temporary storage while preserving Out
 
 ## File upload and retention
 
-Deploy server migration `0004_attachments` before the client. `entry_blobs`, `change_blobs`, and `snapshot_blobs` use composite foreign keys for ownership/references. Retain photos referenced by history or active snapshots. Per-file maximum remains 4 MiB and account quota sums all files. v2 entries/history/snapshots block migration downgrade; reverting requires a pre-deployment backup.
+Multi-photo support starts at server migration `0004_attachments`. Apply the deployed API's full Alembic `head` before connecting the client. `entry_blobs`, `change_blobs`, and `snapshot_blobs` use composite foreign keys to preserve ownership and file references. Retention keeps photos referenced by history or active snapshots. The account storage quota sums all file bytes. v2 entries, history or snapshots prevent downgrading the attachment migration. Reverting requires a pre-deployment backup.
 
 `POST /blobs?blob_id=<UUID>&entry_id=<UUID>&revision=1` streams ciphertext with `Content-Type: application/octet-stream`. Response: `{blob_id, entry_id, revision, size, sha256}`.
 

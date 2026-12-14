@@ -36,13 +36,13 @@ docker compose -f compose.yaml -f compose.web.yaml up -d --build --wait
 ## PostgreSQL: Compose와 호스트 임시 인스턴스
 
 개발 Compose와 새로 생성하는 호스트 로컬 설정은 합성 계정용으로 DEFAULT 가입 그룹에
-`example.com`을 명시한다. 기존 `.env`는 보존하므로 호스트 로컬 검증 시 개발 서버 환경에
-`MIROVEN_EMAIL_DOMAINS_DEFAULT=example.com`을 명시하고 로컬 SMTP를 설정한다.
-운영에 이 재정의를 복사하지 않는다. 테스트는 전용 테스트 설정에서 DEFAULT 그룹을 재정의한다.
+`example.com`을 명시합니다. 기존 `.env`는 보존하므로 호스트 로컬 검증 시 개발 서버 환경에
+`MIROVEN_EMAIL_DOMAINS_DEFAULT=example.com`을 명시하고 로컬 SMTP를 설정합니다.
+운영에 이 재정의를 복사하지 않습니다. 테스트는 전용 테스트 설정에서 DEFAULT 그룹을 재정의합니다.
 
-이메일 정책·번역 유지보수 방법은 API의 `app/email/README.md`에 있다. 영어 기준 파일
+이메일 정책·번역 유지보수 방법은 API의 `app/email/README.md`에 있습니다. 영어 기준 파일
 `locales/en.json`을 먼저 수정하고 `ko.json`/`ja.json`의 같은 키를 번역한 뒤
-`uv run pytest tests/test_email_policy.py -q`로 문구·치환 변수·영어 대체 동작을 검사한다.
+`uv run pytest tests/test_email_policy.py -q`로 문구·치환 변수·영어 대체 동작을 검사합니다.
 
 `.env`를 구성하기 전에 DB 개발 방식을 선택합니다. 두 방식은 포트와 접속 자격 증명이 다릅니다.
 
@@ -62,7 +62,7 @@ uv run python scripts/test_local_postgres.py
 
 ## 검증과 생성 계약
 
-현재 API는 트래픽을 열기 전에 Alembic `head` 전체를 적용한다. 제공 Compose의 migrate 서비스가 이를 자동 실행한다. `0004_attachments`는 다중 사진의 최소 요구이고 `0005_subscriptions`는 현재 계정·한도 조회에 필요한 테이블을 추가하므로 현재 서버를 첨부 파일 revision까지만 적용해 배포하지 않는다. [구독·관리자 운영](API-Operations.ko#구독과-관리자-운영)을 함께 참고한다.
+현재 API는 트래픽을 열기 전에 Alembic `head` 전체를 적용합니다. 제공 Compose의 migrate 서비스가 이를 자동 실행합니다. 다중 사진은 `0004_attachments`부터 지원합니다. 현재 head에는 계정 한도 조회용 `0005_subscriptions`와 동기화 DB 사용량 집계용 `0006_sync_budgets`도 포함됩니다. [구독·관리자 운영](API-Operations.ko#구독과-관리자-운영)을 함께 참고합니다.
 
 ```sh
 uv sync --locked
@@ -99,7 +99,7 @@ uv run python -m app.worker
 
 `.github/dependabot.yml`은 uv(`pyproject.toml`/`uv.lock`), npm 계약 도구, GitHub Actions, Dockerfile 이미지, Docker Compose 이미지를 매주 월요일 09:00(Asia/Seoul)에 확인합니다. uv·npm·Actions의 minor/patch 업데이트는 생태계별로 묶고 major 업데이트는 분리합니다. 자동 병합은 설정하지 않습니다.
 
-`.github/workflows/dependency-review.yml`은 PR에서 runtime·development·unknown 범위에 moderate 이상 알려진 취약점이 추가되면 실패합니다. 별도의 라이선스 허용·차단 규칙은 추가하지 않습니다. GitHub dependency graph가 `uv.lock`을 직접 해석하지 않으므로 PR의 정확한 base·head 커밋에 대해 Python 의존성 스냅샷을 제출한 뒤 검토합니다. `main` push와 수동 실행에도 현재 스냅샷을 제출합니다. npm·Actions는 GitHub의 기본 manifest 분석을 사용합니다. [지원 생태계](https://docs.github.com/en/code-security/reference/supply-chain-security/dependency-graph-supported-package-ecosystems)를 참고합니다.
+`.github/workflows/dependency-review.yml`은 PR에서 runtime·development·unknown 범위에 moderate 이상 알려진 취약점이 추가되면 실패합니다. 별도의 라이선스 허용·차단 규칙은 추가하지 않습니다. GitHub dependency graph가 `uv.lock`을 직접 해석하지 않으므로 PR의 정확한 base·head 커밋에 대해 Python 의존성 스냅샷을 제출한 뒤 검토합니다. `main` push와 수동 실행에도 현재 스냅샷을 제출합니다. npm·Actions는 GitHub의 기본 매니페스트 분석을 사용합니다. [지원 생태계](https://docs.github.com/en/code-security/reference/supply-chain-security/dependency-graph-supported-package-ecosystems)를 참고합니다.
 
 fork·Dependabot PR의 스냅샷도 `contents: write`로 제출하기 위해 API 워크플로는 `pull_request_target`을 사용합니다. 스냅샷 작업은 GitHub Contents API로 `uv.lock`만 내려받아 UvLock detector에 전달합니다. PR 코드를 checkout하거나 패키지를 설치하거나 PR 스크립트를 실행하지 않습니다. 워크플로 수정 시 이 경계를 유지해야 합니다. 검토 작업은 `contents: read`만 사용하며 PAT나 추가 secret은 필요하지 않습니다. 스냅샷 제출 오류나 빈 검출 결과는 작업 실패로 처리합니다. detector가 실행 중 upstream Component Detection 바이너리를 내려받으므로 네트워크 접근이 필요합니다.
 

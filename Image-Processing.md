@@ -8,7 +8,7 @@ Resolve codec package versions from `web/package-lock.json`; declarations are in
 
 ## Input and output rules
 
-- At most four photos per entry. A selection exceeding remaining slots is rejected without changing existing photos. Convert sequentially; report individual failures and keep successful/existing photos.
+- At most four photos per entry. A selection exceeding remaining slots is rejected without changing existing photos. Convert sequentially. Report each failure with its filename and keep successful and existing photos.
 - Add, remove, and replace photos individually. Replacement preserves order. While existing photos are loading or failed, saving is blocked. Canceling an edit does not alter stored photos.
 - Two photos use side-by-side layout; three use one large left photo and two right photos; four use a 2×2 grid. The viewer supports full images, previous/next, arrow keys, and Escape.
 - Opening the viewer prepares keyboard handling and focuses its close button before paint. Opening/closing restores focus without scrolling the timeline.
@@ -20,7 +20,7 @@ Resolve codec package versions from `web/package-lock.json`; declarations are in
 
 ## WebP fallback
 
-WebP display support and Canvas encoding support are different. Inspect the actual `toBlob` MIME type. If Canvas returns PNG, lazily load `@jsquash/webp` and encode resized pixels using WebAssembly in a dedicated Worker. Apply the same size/quality limits, validate RIFF/WebP signatures, and terminate the Worker afterward.
+WebP display support and Canvas encoding support are different. Inspect the actual `toBlob` MIME type. If Canvas returns a non-WebP MIME type such as PNG, load `@jsquash/webp` on demand and encode resized pixels with WebAssembly in a dedicated Worker. The Worker disregards messages with a nonempty origin that differs from its own origin. Apply the same size and quality limits, validate RIFF/WebP signatures, and terminate the Worker after success or failure.
 
 CSP needs `'wasm-unsafe-eval'` for WebAssembly, without JavaScript `'unsafe-eval'` or `'unsafe-inline'`. Apply generated `out/_headers` on the host. Encoder code/WASM may require a connection on first use or after an offline restart. Report loading/execution failures so users can retry.
 

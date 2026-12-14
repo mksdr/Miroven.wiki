@@ -2,9 +2,9 @@
 
 **English** · [한국어](Client-Development.ko)
 
-Place the client in `Miroven/` and the API checkout beside it in `Miroven-API/`. Requires Node.js 22.13 or later and npm; the combined development stack also needs Docker Compose with a Linux engine.
+Place the client in `Miroven/` and the API checkout beside it in `Miroven-API/`. The client declares Node.js 22.13.0 or later in `web/package.json`; use npm to install dependencies. The combined development stack also needs Docker Compose with a Linux engine.
 
-CI and Docker select their build runtimes in the repository's `Dockerfile` and `.github/workflows/ci.yml`; the final image serves static files with Nginx. Both application CI jobs disable setup-node automatic caching and use the explicit shared cache policy below. Check each Action's declared runtime and runner requirements when upgrading it.
+CI and the Docker build currently use Node.js 24.24.0. Check the exact configured versions in the repository's `Dockerfile` and `.github/workflows/ci.yml`; the final image serves static files with Nginx. Both application CI jobs disable setup-node automatic caching and use the explicit shared cache policy below. Check each Action's declared runtime and runner requirements when upgrading it.
 
 The Node type declarations in `web/package.json` should match the CI/Docker runtime major. Type declarations do not install or upgrade Node, and passing type checks against a newer declaration set does not establish compatibility with the minimum runtime in `engines.node`.
 
@@ -173,4 +173,4 @@ For both mocked API diagnostics scenarios (initial session discovery preserving 
 MIROVEN_DIAGNOSTICS_API_UI_TEST=1 npx playwright test tests/e2e/diagnostics.spec.ts --project=chromium -g "configured API diagnostics"
 ```
 
-These scenarios intercept only synthetic API responses and do not replace real integration. Without the flag, or in Firefox/WebKit, both are explicitly skipped. Use an isolated source/build copy when retaining a local-only export. Record passes, failures, skips, environment limits and both source commits separately. See [diagnostics](Backup-and-Restore#diagnostics) for schema and reproduction guidance.
+These scenarios intercept only synthetic API responses and do not replace real integration. Without the flag, or in Firefox/WebKit, both are explicitly skipped. Use an isolated source/build copy when retaining a local-only export. Record passes, failures, skips, environment limits and both source commits separately. See [diagnostics](Client-Diagnostics) for schema and reproduction guidance.

@@ -48,4 +48,4 @@ Apply the generated CSP and security headers in `out/_headers` at the actual hos
 
 Changing origin does not move IndexedDB. Export an encrypted backup at the old address and restore into an empty vault at the new one; see [backup and recovery](Backup-and-Restore).
 
-For API production Compose files, installation, and paired DB/blob backups, consult [API Deployment](API-Deployment) and [API Operations](API-Operations) in the API checkout. Use a server with multi-photo migration `0004_attachments`; deploy the current API with its full Alembic `head`, including `0005_subscriptions` for account/limit queries. API and website package versions are independent of the client version.
+For API production Compose files, installation, and paired DB/blob backups, consult [API Deployment](API-Deployment) and [API Operations](API-Operations) in the API checkout. Use a server with multi-photo migration `0004_attachments`; deploy the current API with its full Alembic `head`, including `0005_subscriptions` for account limits and `0006_sync_budgets` for sync database accounting. API and website package versions are independent of the client version.

@@ -44,7 +44,7 @@ docker compose --env-file .env.production -f compose.api.yaml up -d --wait --wai
 docker compose --env-file .env.production -f compose.api.yaml exec api python scripts/check_integrity.py
 ```
 
-Route `/api/*` and the optional administrator page `/admin` to the API as in the supplied Caddy configurations; check readiness internally. Restrict live env-file access to the operator. For the current API, apply its full Alembic `head` before serving traffic; the supplied Compose migration service does this automatically. `0004_attachments` is the multi-photo minimum, while `0005_subscriptions` adds tables used by current account/limit queries. Do not stop at the attachment revision when deploying the current server. See [operations](API-Operations) for deletion ledgers, paired backup/restore, and upgrade/rollback, and [sync protocol](API-Sync-Protocol) for S3 constraints.
+Route `/api/*` and the optional administrator page `/admin` to the API as in the supplied Caddy configurations; check readiness internally. Restrict live env-file access to the operator. For the current API, apply its full Alembic `head` before serving traffic; the supplied Compose migration service does this automatically. Multi-photo support starts at `0004_attachments`. The current head also includes `0005_subscriptions` for account limits and `0006_sync_budgets` for sync database accounting. See [operations](API-Operations) for deletion ledgers, paired backup/restore, and upgrade/rollback, and [sync protocol](API-Sync-Protocol) for S3 constraints.
 
 ## TrueNAS installer credentials and CodeQL review
 
@@ -72,6 +72,6 @@ Apply generated `out/_headers` at the real host. Review policies, contacts, prov
 
 ## Launch and measurement
 
-Use [validation and launch checks](API-Validation) before serving traffic. Local tests are not public-service validation. The website handles no API credentials and preview builds must not use production API.
+Use [validation and launch checks](API-Validation) before serving traffic or retiring an older service. Verify the actual deployment separately from local tests. Keep the website and preview builds outside production API access.
 
 Reproduce baseline load with `uv run python scripts/benchmark.py --base-url http://localhost:8000`. For authenticated usage measurement, pass a test cookie only through `MIROVEN_BENCH_SESSION`. Defaults are 100 requests/concurrency 4; maxima are 10,000/concurrency 32. After warm-up it records p50/p95/max, statuses, and errors. `--output` accepts a new file only. Measure host resources, full sync/photos, worker load, and operating costs separately.

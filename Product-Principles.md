@@ -9,7 +9,7 @@ Design constraints for the client:
 - Never send plaintext entries, photos, recovery codes, PINs, or usable decryption keys to the API. Email addresses, sizes, timestamps, and other metadata remain visible to it.
 - Separate account login from vault unlock. Email access alone cannot decrypt the vault.
 - Drafts and recent searches are encrypted on-device and excluded from sync, backups, and diagnostics.
-- Keep entry crypto v3 and remote envelope/recovery/backup v1 compatible. A product rename or release version is not a reason to change AAD.
+- Preserve entry crypto v3, sync and recovery envelope v1, and authenticated backup v2. Preserve the documented import rules for legacy backup v1. Keep AAD stable across product renames and releases.
 - Preserve the cursor and Outbox on snapshot failure. Conflicts require explicit user choice.
 - Never automatically publish an existing vault to a different API or account.
 - Account deletion requires a fresh email code, revokes all sessions, and uses a worker to finish cleanup. Clear only the current device vault bound to that account.

@@ -2,11 +2,10 @@
 
 [English](Client-Development) · **한국어**
 
+작업 폴더는 `Miroven/`, 웹은 `web/`, API는 형제 `Miroven-API/`에 둡니다.
+클라이언트가 `web/package.json`에 선언한 최소 요구 사항은 Node.js 22.13.0입니다. 의존성은 npm으로 설치하세요. 통합 개발 스택을 실행하려면 Linux 엔진을 쓰는 Docker Compose도 필요합니다.
 
-작업 폴더는 `Miroven/`, 웹은 `web/`, API는 형제 `Miroven-API/`에 둔다.
-Node 22.13 이상·npm이 필요하며 통합 실행에는 Docker Compose Linux 엔진을 사용한다.
-
-CI·Docker의 빌드 런타임은 저장소의 `Dockerfile`과 `.github/workflows/ci.yml`에서 확인합니다. 최종 이미지는 Nginx로 정적 파일을 제공합니다. 두 앱 CI 작업은 setup-node 자동 캐시를 끄고 아래의 명시적 공유 캐시 정책을 사용합니다. Action을 갱신할 때는 해당 Action의 런타임·러너 요구사항을 확인합니다.
+CI와 Docker 빌드는 현재 Node.js 24.24.0을 사용합니다. 정확한 설정값은 저장소의 `Dockerfile`과 `.github/workflows/ci.yml`에서 확인합니다. 최종 이미지는 Nginx로 정적 파일을 제공합니다. 두 앱 CI 작업은 setup-node 자동 캐시를 끄고 아래의 명시적 공유 캐시 정책을 사용합니다. Action을 갱신할 때는 해당 Action의 런타임·러너 요구사항을 확인합니다.
 
 `web/package.json`의 Node 타입 선언은 CI·Docker 런타임의 주 버전에 맞춥니다. 타입 선언은 Node를 설치·업그레이드하지 않으며, 최신 타입 검사 통과만으로 `engines.node`의 최소 지원 런타임 호환성이 검증되지는 않습니다.
 
@@ -37,7 +36,7 @@ CI·Docker의 빌드 런타임은 저장소의 `Dockerfile`과 `.github/workflow
 
 Actions의 **HEIC source and relinking verification** workflow는 수동 실행합니다. 일반 CI는 기존 앱 검사를 수행하며 네이티브 실험은 별도로 실행합니다. probe 출력은 일반 배포물에 포함하지 않습니다. 네이티브 컴파일·링크는 네트워크 없이 수행하지만 고정 도구 이미지 생성과 잠금 의존성 설치에는 다운로드가 필요합니다.
 
-빌더는 Node 이미지 digest, Emscripten 릴리스·커밋, Debian 저장소 snapshot을 고정합니다. `EMCC_CORES=1`, `BINARYEN_CORES=1`로 호스트 CPU 수에 따른 최적화 출력 차이를 방지합니다. 날짜를 표시한 libheif 패치가 고정 SDK에 맞게 Embind 포인터 호출을 조정하며, 레시피는 생성된 CommonJS·AMD 어댑터를 ES-module export로 바꿉니다. 컴파일 전 upstream의 미리 컴파일된 코덱 입력을 제거합니다. HTTPS 설치 초기화에는 Node 공개 루트와 선택적 프록시 CA의 임시 번들을 사용하고 TLS 검증을 유지하며 이미지에서 임시 번들을 제거합니다.
+빌더는 Node 이미지 digest, Emscripten 릴리스·커밋, Debian 저장소 스냅샷을 고정합니다. `EMCC_CORES=1`, `BINARYEN_CORES=1`로 호스트 CPU 수에 따른 최적화 출력 차이를 방지합니다. 날짜를 표시한 libheif 패치가 고정 SDK에 맞게 Embind 포인터 호출을 조정하며, 레시피는 생성된 CommonJS·AMD 어댑터를 ES-module export로 바꿉니다. 컴파일 전 upstream의 미리 컴파일된 코덱 입력을 제거합니다. HTTPS 설치 초기화에는 Node 공개 루트와 선택적 프록시 CA의 임시 번들을 사용하고 TLS 검증을 유지하며 이미지에서 임시 번들을 제거합니다.
 
 저장 공간이 작은 `vfs` 환경에서는 같은 빌더 Dockerfile의 rootfs를 Docker local exporter로 내보낸 뒤 신뢰하는 디렉터리를 `HEIC_BUILDER_ROOTFS`로 명시합니다. 대체 backend는 도구 디렉터리를 읽기 전용으로 마운트하며 같은 SDK·버전·해시 검사를 사용합니다. 기본 backend는 고정 빌더 이미지입니다. 배포 경계는 [의존성 라이선스](Dependency-Licenses.ko)와 [소스 제공](Self-Hosting.ko#대응-소스-제공)을 참고하세요.
 
@@ -49,7 +48,7 @@ npm ci
 npm run dev
 ```
 
-`NEXT_PUBLIC_MIROVEN_API_URL`이 비어 있으면 로컬 전용이다. 정적 빌드는 `npm run build`, 결과는 `out/`.
+`NEXT_PUBLIC_MIROVEN_API_URL`이 비어 있으면 로컬 전용입니다. 정적 빌드는 `npm run build`, 결과는 `out/`.
 
 [정적 앱 자체 호스팅](Self-Hosting.ko)에서 공개 빌드 변수와 보안 헤더 설정을 확인합니다.
 
@@ -70,15 +69,15 @@ uv run python scripts/bootstrap_local.py
 docker compose -f compose.yaml -f compose.web.yaml up -d --build --wait
 ```
 
-앱 `http://localhost:8080`, 개발 메일함 `http://localhost:8025`. 기존 env는 덮어쓰지 않는다.
-종료는 같은 파일 조합의 `down`이며 `--volumes`는 사용하지 않는다.
-운영용 파일·이미지·백업·공식 도메인은 Miroven-API의 [API 배포](API-Deployment.ko)를 따른다.
+앱 `http://localhost:8080`, 개발 메일함 `http://localhost:8025`. 기존 env는 덮어쓰지 않습니다.
+종료는 같은 파일 조합의 `down`이며 `--volumes`는 사용하지 않습니다.
+운영용 파일·이미지·백업·공식 도메인은 Miroven-API의 [API 배포](API-Deployment.ko)를 따릅니다.
 
 ## 검증
 
 `web/`에서 `npm run verify:fast`는 lint·단위·비밀정보 검사,
-`npm run verify:full`은 라이선스 검사·빠른 검증·빌드·HTML·CSP·SW·번들·브라우저·오프라인·실제 A/B 프로덕션 업데이트 검사를 포함한다.
-브라우저는 `npx playwright install chromium firefox webkit`으로 준비한다.
+`npm run verify:full`은 라이선스 검사·빠른 검증·빌드·HTML·CSP·SW·번들·브라우저·오프라인·실제 A/B 프로덕션 업데이트 검사를 포함합니다.
+브라우저는 `npx playwright install chromium firefox webkit`으로 준비합니다.
 API 타입 변경 후 `npm run api:generate`, 일치 확인은 `npm run api:check`.
 
 | 명령 | 범위 |
@@ -91,15 +90,15 @@ API 타입 변경 후 `npm run api:generate`, 일치 확인은 `npm run api:chec
 
 전체 설치·열지 않은 기능의 오프라인 사용·셸 업데이트·이전 청크 보존·캐시 정리·Safari Worker 회귀는 [PWA·업데이트](PWA-and-Updates.ko)를 따릅니다. OpenSSL과 해당 브라우저가 필요합니다. `test:offline`은 최신 `out/`을 사용하고, `test:updates`는 원본 소스·`.env`·`.next/`·`out/`을 바꾸지 않고 `.local/update-builds/`에 로컬 전용 A/B 빌드를 만듭니다. 두 검사는 `verify:full`과 해당 CI에 포함됩니다. 기능 검증은 API 통합이나 성능 비교를 대신하지 않습니다. 선택 실행 [성능 안내](Client-Performance.ko)에 조건·산출물·실패 해석을 정리하며 벤치마크는 `verify:full`에 포함하지 않습니다.
 
-작성창은 hydration과 초기 로컬 기록 읽기가 끝난 뒤 사용할 수 있다. 초기 사용 안내와
+작성창은 hydration과 초기 로컬 기록 읽기가 끝난 뒤 사용할 수 있습니다. 초기 사용 안내와
 iOS 저장소 안내는 조작 가능한 화면을 그리기 전에 결정하며, 로컬 작성은 계정 인증이나
-지연된 초안 복원을 기다리지 않는다. 정적 HTML의 저장 버튼은 비활성 상태로 시작한다.
+지연된 초안 복원을 기다리지 않습니다. 정적 HTML의 저장 버튼은 비활성 상태로 시작합니다.
 `composer-startup.spec.ts`는 Chromium·Firefox·iPhone 에뮬레이션 WebKit에서 안내 시점과
-설정 읽기 실패를 검증한다. 인용 테스트는 사용 안내 완료 상태에서 시작하고 인용 부착·해제를
-확인한 뒤 다음 단계로 진행한다. 최초 방문 동작은 별도 테스트로 계속 검증한다.
+설정 읽기 실패를 검증합니다. 인용 테스트는 사용 안내 완료 상태에서 시작하고 인용 부착·해제를
+확인한 뒤 다음 단계로 진행합니다. 최초 방문 동작은 별도 테스트로 계속 검증합니다.
 
-실제 API 통합은 Mailpit 개발 스택에서만 실행한다. 아래는 분리 origin 재현용 PowerShell이다.
-동일 origin 스택은 먼저 같은 파일 조합으로 종료한다.
+실제 API 통합은 Mailpit 개발 스택에서만 실행합니다. 아래는 분리 origin 재현용 PowerShell입니다.
+동일 origin 스택은 먼저 같은 파일 조합으로 종료합니다.
 
 ```powershell
 # Miroven-API 폴더
@@ -113,11 +112,11 @@ $env:MIROVEN_INTEGRATION_API_ORIGIN='http://127.0.0.1:8000'
 npm run test:integration
 ```
 
-Playwright가 정적 서버를 시작한다. 종료는 API 폴더의 동일 Compose 조합으로 `down`.
-통합 테스트는 개발 DB에 가짜 계정·암호문을 남길 수 있으며 외부 이메일은 발송하지 않는다.
-Free/Pro 통합 항목을 실행하려면 전용 개발 API의 `MIROVEN_ADMIN_EMAILS`에 합성 이메일을 추가하고, `test:integration` 실행 시 같은 주소를 `MIROVEN_INTEGRATION_ADMIN_EMAIL`로 지정한다. 이 항목은 Mailpit으로 회원·관리자에 로그인해 서버 기준 체험·해지·만료와 한도 표시를 검증한다. 관리자 설정이 없으면 이 항목만 별도로 스킵되며 기존 동기화·삭제 항목은 계속 실행한다.
-Windows 샌드박스의 연결·파일 생성 제약은 테스트 실패와 구분한다. Vitest 임시 캐시는
-필요하면 무시되는 `web/.local/tmp`에 `TEMP`·`TMP`를 지정한다.
+Playwright가 정적 서버를 시작합니다. 종료는 API 폴더의 동일 Compose 조합으로 `down`.
+통합 테스트는 개발 DB에 가짜 계정·암호문을 남길 수 있으며 외부 이메일은 발송하지 않습니다.
+Free/Pro 통합 항목을 실행하려면 전용 개발 API의 `MIROVEN_ADMIN_EMAILS`에 합성 이메일을 추가하고, `test:integration` 실행 시 같은 주소를 `MIROVEN_INTEGRATION_ADMIN_EMAIL`로 지정합니다. 이 항목은 Mailpit으로 회원·관리자에 로그인해 서버 기준 체험·해지·만료와 한도 표시를 검증합니다. 관리자 설정이 없으면 이 항목만 별도로 스킵되며 기존 동기화·삭제 항목은 계속 실행합니다.
+Windows 샌드박스의 연결·파일 생성 제약은 테스트 실패와 구분합니다. Vitest 임시 캐시는
+필요하면 무시되는 `web/.local/tmp`에 `TEMP`·`TMP`를 지정합니다.
 
 ## GitHub Actions 검증
 
@@ -175,4 +174,4 @@ API 진단 모의 시나리오 2개(최초 세션 조회 시 시작 이력 보�
 MIROVEN_DIAGNOSTICS_API_UI_TEST=1 npx playwright test tests/e2e/diagnostics.spec.ts --project=chromium -g "configured API diagnostics"
 ```
 
-두 시나리오는 합성 API 응답만 가로채며 실제 통합 검사를 대체하지 않습니다. 플래그 미설정 시 또는 Firefox/WebKit에서는 둘 다 명시적으로 건너뜁니다. 로컬 전용 빌드를 보존할 때는 격리된 소스·빌드 복사본을 사용합니다. 통과·실패·건너뜀·환경 제한과 양쪽 소스 커밋을 분리해 기록합니다. 스키마·재현 절차는 [진단](Backup-and-Restore.ko#진단-정보)을 참고하세요.
+두 시나리오는 합성 API 응답만 가로채며 실제 통합 검사를 대체하지 않습니다. 플래그 미설정 시 또는 Firefox/WebKit에서는 둘 다 명시적으로 건너뜁니다. 로컬 전용 빌드를 보존할 때는 격리된 소스·빌드 복사본을 사용합니다. 통과·실패·건너뜀·환경 제한과 양쪽 소스 커밋을 분리해 기록합니다. 스키마·재현 절차는 [진단](Client-Diagnostics.ko)을 참고하세요.

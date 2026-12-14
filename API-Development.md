@@ -63,7 +63,7 @@ uv run python scripts/test_local_postgres.py
 
 ## Checks and generated contracts
 
-For the current API, apply its full Alembic `head` before serving traffic; the supplied Compose migration service does this automatically. `0004_attachments` is the multi-photo minimum, while `0005_subscriptions` adds tables used by current account/limit queries. Do not stop at the attachment revision when deploying the current server. See [administrator and subscription operations](API-Operations#subscriptions-and-administrator-operations).
+For the current API, apply its full Alembic `head` before serving traffic; the supplied Compose migration service does this automatically. Multi-photo support starts at `0004_attachments`. The current head also includes `0005_subscriptions` for account limits and `0006_sync_budgets` for sync database accounting. See [administrator and subscription operations](API-Operations#subscriptions-and-administrator-operations).
 
 ```sh
 uv sync --locked

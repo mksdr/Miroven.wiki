@@ -38,7 +38,7 @@ All API routes below are under `/api/v1`:
 | Vault key envelopes | `/vault` | `remote/vault-repository.ts` |
 | Push, pull, and snapshots | `/sync/push`, `/sync/changes`, `/sync/snapshot` | `remote/journal-sync-transport.ts`, `journal-sync.ts` |
 | Encrypted photos | `/blobs`, `/blobs/{blob_id}` | `remote/journal-sync-transport.ts` |
-| Usage and deletion | `/account/usage`, `/account`, `/account/deletion` | `remote/account.ts`, `useVaultAuth.ts` |
+| Usage and deletion | `/account/usage`, `/account`, `/account/deletion` | `remote/account.ts`, `useVaultAuth.ts`, `useAccountDeletion.ts` |
 
 The browser does not directly access database tables or storage buckets. Account login uses a six-digit email code and an HttpOnly cookie. State changes enforce Origin and CSRF checks. Split HTTPS deployment requires same-site subdomains, the exact permitted app origin, credential CORS, and cookie-enabled requests.
 
@@ -56,8 +56,8 @@ Cursors are opaque strings, not numbers. Conflicts preserve both sides for expli
 
 Full snapshots are staged in IndexedDB `remote-stage`. Only after every page validates are entries, Outbox, and cursor reconciled in one transaction. Failure preserves the existing journal and pending work. Missing server records can be republished; outdated revisions after server reset can be reconciled with current local content while preserving conflicts.
 
-The Service Worker caches only the public shell/static assets, never sessions, API responses, or files. Non-navigation GET requests to `/` (including queries and alternate-representation headers) are left to the browser rather than served cached shell HTML. These requests may fail offline while root navigation still falls back to the installed shell. Decrypted caches stay in memory and are cleared on lock/logout. Account deletion requires a fresh code; its bearer receipt grants only deletion-status access. See [account and sync](Account-and-Sync), [backup](Backup-and-Restore), and [cryptographic format](Cryptographic-Format).
+The Service Worker caches only the public shell/static assets, never sessions, API responses, or files. Non-navigation GET requests to `/` (including queries and alternate-representation headers) are left to the browser rather than served cached shell HTML. These requests may fail offline while root navigation still falls back to the installed shell. Decrypted caches stay in memory and are cleared on lock/logout. Account deletion requires a fresh code. Successful local handling clears authentication in the current tab. It clears the vault only if it is bound to the API and account being deleted. An API-scoped receipt can resume deletion-status access after reloading the tab. The receipt grants deletion-status access only. See [account and sync](Account-and-Sync), [backup](Backup-and-Restore), and [cryptographic format](Cryptographic-Format).
 
-API request/response types are defined by its OpenAPI contract and copied with `npm run api:generate`; check them with `npm run api:check`. Production server operations are documented in [API operations](API-Operations).
+API request/response types are defined by its OpenAPI contract and copied with `npm run api:generate`; check them with `npm run api:check`. Use the [development stack](Client-Development) for integrated local development. See [API deployment](API-Deployment) and [API operations](API-Operations) for production and recovery.
 
 The production Service Worker precaches the complete emitted JS/CSS list, including lazy chunks, before activating. Root navigation and unhashed shell files revalidate with the network first while preserving the installed complete build as offline fallback. Existing documents are not reloaded on takeover; retained app caches supply their older lazy chunks until conservative cleanup is possible. Cached Worker responses preserve requested URL fragments for Safari. Details, exclusions, and regression commands are in [PWA and updates](PWA-and-Updates).

@@ -6,7 +6,7 @@ Scope of the documented Miroven-API behavior, not a certification or a new test 
 
 ## Existing evidence and limits
 
-Local PostgreSQL and storage checks cover authentication, sessions, vaults, files, push/pull, snapshots, quotas, cleanup/retry, account deletion, paired DB/blob backup/restore, and deletion-ledger replay. Profile checks cover encrypted payload boundaries, attachment rejection, quota exclusion, ownership isolation, revisions, snapshot/history preservation, and backup/restore. Local Chromium integration covers two-device recovery, offline changes, conflicts, logout, and deletion using a development mail sink. Arbitrary-origin static/Docker client builds and same-origin proxy behavior have also been exercised.
+Local PostgreSQL and storage checks cover authentication, sessions, vaults, files, push/pull, snapshots, quotas, cleanup/retry, account deletion, paired DB/blob backup/restore, and deletion-ledger replay. Profile checks cover encrypted payload boundaries, attachment rejection, quota exclusion, ownership isolation, revisions, snapshot/history preservation, and backup/restore. Local Chromium integration covers two-device recovery, offline changes, conflicts, logout, and deletion using a development mail sink. Static and Docker client builds using custom origins, and same-origin proxy behavior, have also been exercised.
 
 These checks do not establish TrueNAS/Pages production behavior, public DNS/TLS, external SMTP, proxy IP handling, actual S3-provider permissions/TLS/version retention/restore, physical iOS/Android behavior, remote CI success, independent security audit, or operating capacity/cost. Moto is an emulator. Local load numbers do not represent NAS/TLS or sustained workload capacity. Client validation is independent; see its [security model](Security-Model).
 
@@ -19,4 +19,4 @@ These checks do not establish TrueNAS/Pages production behavior, public DNS/TLS,
 
 Before retiring an old service, inventory exact projects, environments, DBs, buckets, and deployments. After validating the replacement, stop old-client sync before retiring resources/keys. Keep local IndexedDB and encrypted backups. Automatic legacy remote migration/dual writes are not implemented; environment retirement is a separate operator action, not part of documentation migration.
 
-See [deployment](API-Deployment), [operations](API-Operations), and [development checks](API-Development). Miroven-Web is a separate project; website changes and service-policy publication are outside this API documentation task.
+See [deployment](API-Deployment), [operations](API-Operations), and [development checks](API-Development).

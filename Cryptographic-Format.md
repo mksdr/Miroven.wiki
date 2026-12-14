@@ -14,6 +14,7 @@ Compatibility reference for the client write format and byte-level contracts; th
 | Recovery format | `base32-hkdf-sha256-v1` |
 | Backup | `miroven-encrypted-backup`, version `2` (v1 read compatibility below) |
 | Recent-search crypto | `1`, device-only AES-256-GCM |
+| Composer draft crypto | `1`, device-only AES-256-GCM |
 
 Stores: `entries`, `device-keys`, `vault-envelopes`, `sync-outbox`, `sync-meta`, `remote-stage`. Names and versions are fixed by compatibility tests. Product releases do not implicitly change these identifiers.
 
@@ -80,7 +81,11 @@ Import limits entry and Outbox counts to 100,000 each, validates field types, bu
 
 ## Recent searches v1
 
-Up to ten search strings remain on-device, excluded from backup, sync, and diagnostics. Encode the array as UTF-8 JSON and encrypt with the vault key, AES-256-GCM, random 12-byte IV, AAD `private-journal:recent-searches:v1`. Store at `device-keys/recent-searches`. Legacy plaintext localStorage `miroven:recent_searches` is encrypted and immediately removed on first read.
+Up to ten search strings remain on-device, excluded from backup, sync, and diagnostics. Encode the array as UTF-8 JSON and encrypt with the vault key, AES-256-GCM, random 12-byte IV, AAD `private-journal:recent-searches:v1`. Store at `device-keys/recent-searches`. When IndexedDB is available, a successful first read of legacy plaintext `localStorage` data at `miroven:recent_searches` migrates it to the encrypted record before removing the old data.
+
+## Composer drafts v1
+
+Store the encrypted composer draft at `device-keys/miroven-composer-draft`. Encode the draft as UTF-8 JSON and encrypt with the vault key using AES-256-GCM, a random 12-byte IV, and AAD `private-journal:composer-draft:v1`. The draft can contain text, an optional quote reference, an optional entry being edited, and its update time. It excludes unsaved photo attachments and stays out of sync, backups, and diagnostics.
 
 ## Compatibility changes
 

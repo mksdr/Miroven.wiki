@@ -2,7 +2,6 @@
 
 [English](Dependency-Licenses) · **한국어**
 
-
 `web/`에서 `npm run check:licenses`를 실행합니다. CI의 `verify:full`에서도 실행하며,
 GitHub Actions 경고와 `license-verification` 아티팩트에 결과가 남습니다.
 실행 시 외부 네트워크를 사용하지 않습니다. `/notice`에 검증 경고를 노출하지 않습니다.
@@ -36,14 +35,14 @@ GitHub Actions 경고와 `license-verification` 아티팩트에 결과가 남습
 실제 배포 코드 포함 여부를 확인하도록 `review`로 낮춥니다. `runtime`은 배포 포함 가능성을
 보수적으로 분류한 것이며 실제 번들 분석 결과가 아닙니다.
 
-근거 갱신은 `web/`에서 `node scripts/archive-optional-licenses.mjs`를 실행하고 diff를
-검토합니다. 이 명령만 네트워크와 시스템 `tar`를 사용하며, 잠금 파일의 SHA-512와 배포본
-메타데이터를 검증한 뒤 고지를 보관합니다. 외국 플랫폼 바이너리 설치·패키지 스크립트 실행은
-하지 않고 정확히 일치하는 기존 근거는 재사용합니다. 원문을 동봉하지 않은 SWC·Rolldown·UnRS는
-`optional-license-upstreams.json`에서 별도로 검토한 소스 커밋의 원문을 사용하며 Rolldown의
-타사 고지도 보존합니다. sharp-libvips는 전체 라이선스 대신 README의 Licensing 표를 제공합니다.
-이는 근거 보완이며 새로운 호환성 예외나 모든 네이티브 의존성 감사가 아닙니다. 출처는
-`web/scripts/optional-license-sources/README.md`에 기록합니다.
+근거를 갱신하려면 `web/`에서 `node scripts/archive-optional-licenses.mjs`를 실행한 뒤 변경 내용을 검토하세요. 이 명령은 네트워크와 시스템 `tar`를 사용합니다. 잠금 파일에 있는 SHA-512와 배포본 메타데이터를 확인하고, 다른 플랫폼의 바이너리를 설치하거나 패키지 스크립트를 실행하지 않고 고지 파일을 보관합니다. 조건이 맞는 기존 근거는 재사용합니다.
+
+- SWC 기록에 `verifyShippedNotice`가 있으면 npm 아카이브에 동봉한 고지와 검토한 업스트림 커밋의 고지가 SHA-256으로 일치하는지 확인합니다.
+- Rolldown과 UnRS는 아카이브에 원문을 동봉하지 않은 경우 별도로 검토한 업스트림 커밋을 사용합니다. Rolldown이 별도로 참조하는 타사 고지도 보존합니다.
+- 설치한 sharp-libvips에 별도의 라이선스 파일이 없다면 `Licensing` 절이 있는 README를 근거로 수집할 수 있습니다.
+
+이 근거는 라이선스 고지의 출처를 확인하는 데 사용합니다. 호환성 예외나 모든 네이티브 의존성에 대한 감사 결과를 뜻하지 않습니다. 출처는 `web/scripts/optional-license-sources/README.md`에서 확인하세요.
+
 `@tybys/wasm-util@0.10.3`은 npm gitHead의 upstream `package.json`에 있는 MIT 선언을
 근거로 pass 처리합니다. 배포본과 일치하고 관리자도 MIT임을 확인했습니다.
 `license-declaration`으로 구분하고 선언의 패키지명·버전·라이선스를 검증하며 독립 라이선스
