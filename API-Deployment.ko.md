@@ -97,7 +97,9 @@ API URL이 비어 있으면 로컬 전용, `/api/v1`이면 같은 origin입니�
 Docker 빌드도 같은 이름의 `--build-arg` 세 개를 지원합니다. 실행 후 컨테이너 env만 바꿔서는 정적 JS가 바뀌지 않습니다.
 `out/_headers`의 CSP와 SW/보안 헤더를 실제 호스트에도 적용합니다. 앱/API origin이 바뀌면
 IndexedDB가 자동 이동하지 않으므로 기존 주소에서 암호화 백업을 내보내 새 주소에서 복구합니다.
-운영자의 정책·연락처·제공업체 설명도 실제 운영에 맞춰 검토합니다. 현재 API는 트래픽을 열기 전에 Alembic `head` 전체를 적용합니다. 제공 Compose의 migrate 서비스가 이를 자동 실행합니다. 다중 사진은 `0004_attachments`부터 지원합니다. 현재 head에는 계정 한도 조회용 `0005_subscriptions`와 동기화 DB 사용량 집계용 `0006_sync_budgets`도 포함됩니다. 제공 Caddy 설정처럼 `/api/*`와 선택적 관리자 화면 `/admin`을 API로 전달하고 readiness는 내부에서 확인합니다.
+운영자의 정책·연락처·제공업체 설명도 실제 운영에 맞춰 검토합니다. 현재 API는 트래픽을 열기 전에 Alembic `head` 전체를 적용합니다. 제공 Compose의 migrate 서비스가 이를 자동 실행합니다. 다중 사진은 `0004_attachments`부터 지원합니다. 현재 head에는 계정 한도 조회용 `0005_subscriptions`와 동기화 DB 사용량 집계용 `0006_sync_budgets`도 포함됩니다.
+
+제공 Caddy 설정을 참고해 `/api/*`, 선택적 관리자 화면 `/admin`, 관리자 번들 `/admin/assets/*`를 API로 전달합니다. 관리자 화면과 번들은 API origin에서 제공합니다. 프록시는 API가 지정한 캐시 정책을 유지합니다. HTML과 JSON 응답에는 `no-store`를, 해시가 포함된 JS·CSS 번들에는 브라우저 전용 불변 캐시를, 번들 라이선스 고지에는 `no-cache`를 적용합니다. readiness는 내부에서 확인합니다.
 
 ## 공개 전 검증과 측정
 

@@ -62,6 +62,8 @@ uv run python scripts/test_local_postgres.py
 
 ## 검증과 생성 계약
 
+관리자 테스트를 실행하거나 호스트에서 실행 중인 API의 `/admin`을 열기 전에 API 저장소 루트에서 `npm ci`와 `npm run admin:build`를 실행합니다. 관리자 허용 목록이 설정되어 있으면 UI를 빌드하기 전까지 `/admin`은 503을 반환합니다. Svelte 검사에는 `npm run admin:check`를, 소스 변경 시 자동으로 다시 빌드하려면 `npm run admin:dev`를 사용합니다. FastAPI는 재시작 없이 새 번들을 제공합니다. Docker 이미지에는 빌드된 UI가 포함됩니다.
+
 현재 API는 트래픽을 열기 전에 Alembic `head` 전체를 적용합니다. 제공 Compose의 migrate 서비스가 이를 자동 실행합니다. 다중 사진은 `0004_attachments`부터 지원합니다. 현재 head에는 계정 한도 조회용 `0005_subscriptions`와 동기화 DB 사용량 집계용 `0006_sync_budgets`도 포함됩니다. [구독·관리자 운영](API-Operations.ko#구독과-관리자-운영)을 함께 참고합니다.
 
 ```sh

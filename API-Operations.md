@@ -43,7 +43,9 @@ Operators can configure Free limits with `MIROVEN_STORAGE_QUOTA_BYTES`, `MIROVEN
 
 `app/subscriptions.py` evaluates entitlements at request time. `active`, `trialing`, and `past_due` retain entitlement until a supplied period end; `canceled` retains it only with a future period end. An elapsed period end or explicit `expired` status removes entitlement, returns Free limits, and stops applying overrides. `cancel_at_period_end` alone does not end entitlement early. No payment checkout, provider billing integration or automatic charge collection is implemented.
 
-Set `MIROVEN_ADMIN_EMAILS` to a comma-separated administrator allowlist and restart the API to apply configuration. An empty list disables `GET /admin` with 404. Open `/admin` on the API origin and authenticate using the ordinary email-code/session flow; initial signup still obeys the domain/local-part policy. The HTML page itself grants no privilege: each administrator API requires an allowlisted signed-in account, and mutations also require Origin and CSRF checks. Keep the website and preview origins outside credential CORS.
+Set `MIROVEN_ADMIN_EMAILS` to a comma-separated administrator allowlist and restart the API to apply configuration. An empty list makes `/admin` and `/admin/assets/*` return 404. Open `/admin` on the API origin and authenticate using the ordinary email-code/session flow; initial signup still obeys the domain/local-part policy. The HTML page itself grants no privilege: each administrator API requires an allowlisted signed-in account, and mutations also require Origin and CSRF checks. Keep the website and preview origins outside credential CORS.
+
+Open `/admin#overview` for statistics, `/admin#users` for member and subscription management, or `/admin#operations` for mail and account-deletion job status. Select a member to open the detail panel beside the results on wide screens or below them on smaller screens. Open the subscription and quota editor to compare the previous and proposed values before saving. A blank quota override uses the default for the effective plan. The panel shows the effective limits after saving. The operations screen displays up to 20 failed account deletions and lets an administrator review a specific task before retrying it.
 
 | Operation | Route |
 | --- | --- |
@@ -53,7 +55,11 @@ Set `MIROVEN_ADMIN_EMAILS` to a comma-separated administrator allowlist and rest
 | Set subscription and quota overrides | `PUT /api/v1/admin/users/{user_id}/subscription` |
 | Retry a failed account deletion | `POST /api/v1/admin/deletions/{deletion_id}/retry` |
 
-The subscription PUT sets `plan`, `status`, optional period boundaries, `cancel_at_period_end`, storage/entry overrides, `provider` and `note`. It replaces those fields: omitted optional values reset to null/defaults rather than preserving old values. Read the existing account detail before editing; use `contracts/openapi.json` for exact constraints. Deletion retry accepts only a failed task, resetting its attempts and schedule; it does not restore the account. Statistics and user search expose emails and operational metadata to administrators, never decrypted journal/profile content or photos. Restrict access and keep those responses out of shared logs.
+The subscription PUT sets `plan`, `status`, optional period boundaries, `cancel_at_period_end`, storage/entry overrides, `provider` and `note`. It replaces those fields. Omitted optional subscription settings reset to `null` or their defaults. Read the account detail before editing. `configured_subscription_status` exposes the stored status and defaults to `active` for accounts without a subscription row. `subscription_status` is the effective status after accounting for period expiry.
+
+Pass the detail's `subscription_updated_at` as the optional `expected_subscription_updated_at` precondition. Pass explicit `null` when you expect no subscription row. A mismatch returns `409 subscription_version_conflict`. The console keeps the draft and offers to load the latest details. Requests that omit the precondition retain the existing PUT behavior. See `contracts/openapi.json` for the full schema.
+
+Retrying a failed deletion resets its attempt count and schedule and requeues the account for deletion. Statistics and user search expose emails and operational metadata to administrators, never decrypted journal/profile content or photos. Restrict access and keep those responses out of shared logs.
 
 ## Paired DB and local-blob backup
 

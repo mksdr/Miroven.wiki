@@ -45,7 +45,9 @@ Free 한도는 `MIROVEN_STORAGE_QUOTA_BYTES`·`MIROVEN_MAX_ENTRIES`·`MIROVEN_BL
 
 `app/subscriptions.py`가 요청 시점에 이용 권한을 계산합니다. `active`·`trialing`·`past_due`는 지정된 기간 종료 전까지, `canceled`는 미래 종료일이 있을 때만 권한을 유지합니다. 기간 종료 또는 명시적 `expired`는 권한을 종료하고 Free 한도를 반환하며 계정별 재정의도 적용하지 않습니다. `cancel_at_period_end`만으로 조기 종료하지 않습니다. 결제 화면·외부 결제 제공업체 연동·자동 청구는 구현하지 않았습니다.
 
-`MIROVEN_ADMIN_EMAILS`에 쉼표로 구분한 관리자 이메일을 설정하고 API를 재시작합니다. 목록이 비어 있으면 `GET /admin`은 404로 비활성화됩니다. API origin의 `/admin`에서 일반 이메일 코드·세션 방식으로 인증하며 최초 가입에는 도메인·local-part 정책도 적용합니다. HTML 페이지 자체는 권한을 주지 않습니다. 관리자 API마다 허용 목록에 포함된 로그인 계정을 검사하고 상태 변경은 Origin·CSRF도 검사합니다. 홈페이지·미리보기 origin에 credential CORS를 열지 않습니다.
+`MIROVEN_ADMIN_EMAILS`에 쉼표로 구분한 관리자 이메일을 설정하고 API를 재시작합니다. 목록이 비어 있으면 `/admin`과 `/admin/assets/*`는 404를 반환합니다. API origin의 `/admin`에서 일반 이메일 코드·세션 방식으로 인증하며 최초 가입에는 도메인·local-part 정책도 적용합니다. HTML 페이지 자체는 권한을 주지 않습니다. 관리자 API마다 허용 목록에 포함된 로그인 계정을 검사하고 상태 변경은 Origin·CSRF도 검사합니다. 홈페이지·미리보기 origin에 credential CORS를 열지 않습니다.
+
+`/admin#overview`에서 현황을 보고, `/admin#users`에서 회원·구독을 관리하고, `/admin#operations`에서 메일과 계정 삭제 작업 상태를 확인합니다. 회원을 선택하면 넓은 화면에서는 검색 결과 옆에, 좁은 화면에서는 결과 아래에 상세 패널이 열립니다. 구독·쿼터 편집 화면에서 기존 값과 변경할 값을 비교한 뒤 저장합니다. 개별 한도를 비우면 실제 적용 플랜의 기본 한도를 사용합니다. 저장 후 패널에서 실제 적용 한도를 확인할 수 있습니다. 운영 작업에는 실패한 계정 삭제가 최대 20건 표시되며, 재시도 전에 대상 작업을 확인할 수 있습니다.
 
 | 작업 | 경로 |
 | --- | --- |
@@ -55,7 +57,11 @@ Free 한도는 `MIROVEN_STORAGE_QUOTA_BYTES`·`MIROVEN_MAX_ENTRIES`·`MIROVEN_BL
 | 구독·사용 한도 재정의 | `PUT /api/v1/admin/users/{user_id}/subscription` |
 | 실패한 계정 삭제 재시도 | `POST /api/v1/admin/deletions/{deletion_id}/retry` |
 
-구독 PUT은 `plan`·`status`·선택적 기간 시작/종료·`cancel_at_period_end`·저장 공간/기록 수 재정의·`provider`·`note`를 설정합니다. 해당 필드를 교체하므로 생략한 선택 값은 기존 값 보존이 아닌 null/기본값으로 초기화합니다. 변경 전 계정 상세를 읽고 정확한 제약은 `contracts/openapi.json`을 확인합니다. 삭제 재시도는 실패한 작업만 받아 시도 횟수·실행 시각을 초기화하며 계정을 복구하지 않습니다. 관리자 통계·검색은 이메일과 운영 메타데이터를 노출하지만 복호화된 기록·프로필·사진은 제공하지 않습니다. 접근을 제한하고 응답을 공유 로그에 남기지 않습니다.
+구독 PUT은 `plan`·`status`·선택적 기간 시작/종료·`cancel_at_period_end`·저장 공간/기록 수 재정의·`provider`·`note`를 설정합니다. 해당 필드를 교체하므로 생략한 선택 설정은 `null` 또는 기본값으로 초기화됩니다. 변경 전에 계정 상세를 읽습니다. `configured_subscription_status`는 저장된 상태이며 구독 레코드가 없는 계정에서는 기본값인 `active`를 반환합니다. `subscription_status`는 기간 만료를 반영한 실제 상태입니다.
+
+계정 상세의 `subscription_updated_at`을 선택적 사전 조건인 `expected_subscription_updated_at`에 넣습니다. 구독 레코드가 없을 것으로 예상하는 경우 명시적으로 `null`을 보냅니다. 조건과 일치하지 않으면 `409 subscription_version_conflict`를 반환합니다. 콘솔은 초안을 유지하고 최신 상세를 불러오는 선택지를 표시합니다. 사전 조건을 생략한 요청은 기존 PUT 동작을 따릅니다. 전체 스키마는 `contracts/openapi.json`을 확인합니다.
+
+실패한 삭제를 재시도하면 시도 횟수와 실행 시각을 초기화하고 계정을 삭제 대기열에 다시 넣습니다. 관리자 통계·검색은 이메일과 운영 메타데이터를 노출하지만 복호화된 기록·프로필·사진은 제공하지 않습니다. 접근을 제한하고 응답을 공유 로그에 남기지 않습니다.
 
 ## DB와 파일을 한 쌍으로 백업
 

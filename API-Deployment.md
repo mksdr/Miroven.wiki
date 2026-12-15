@@ -44,7 +44,9 @@ docker compose --env-file .env.production -f compose.api.yaml up -d --wait --wai
 docker compose --env-file .env.production -f compose.api.yaml exec api python scripts/check_integrity.py
 ```
 
-Route `/api/*` and the optional administrator page `/admin` to the API as in the supplied Caddy configurations; check readiness internally. Restrict live env-file access to the operator. For the current API, apply its full Alembic `head` before serving traffic; the supplied Compose migration service does this automatically. Multi-photo support starts at `0004_attachments`. The current head also includes `0005_subscriptions` for account limits and `0006_sync_budgets` for sync database accounting. See [operations](API-Operations) for deletion ledgers, paired backup/restore, and upgrade/rollback, and [sync protocol](API-Sync-Protocol) for S3 constraints.
+Use the supplied Caddy configurations as a reference for forwarding `/api/*`, the optional administrator page `/admin`, and `/admin/assets/*` to the API. Serve the page and its assets on the API origin. Keep the API's cache policy at the proxy. The HTML and JSON responses use `no-store`, hashed JS and CSS use private immutable caching, and the bundled license notice uses `no-cache`.
+
+Check readiness internally. Restrict live env-file access to the operator. For the current API, apply its full Alembic `head` before serving traffic; the supplied Compose migration service does this automatically. Multi-photo support starts at `0004_attachments`. The current head also includes `0005_subscriptions` for account limits and `0006_sync_budgets` for sync database accounting. See [operations](API-Operations) for deletion ledgers, paired backup/restore, and upgrade/rollback, and [sync protocol](API-Sync-Protocol) for S3 constraints.
 
 ## TrueNAS installer credentials and CodeQL review
 

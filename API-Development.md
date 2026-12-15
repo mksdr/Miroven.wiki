@@ -63,6 +63,8 @@ uv run python scripts/test_local_postgres.py
 
 ## Checks and generated contracts
 
+Run `npm ci` and `npm run admin:build` from the API repository root before running administrator tests or opening `/admin` on a host-run API. With the administrator allowlist enabled, `/admin` returns 503 until the UI has been built. Use `npm run admin:check` for Svelte diagnostics and `npm run admin:dev` to rebuild on source changes. FastAPI serves the new bundles without a restart. The Docker image includes the built UI.
+
 For the current API, apply its full Alembic `head` before serving traffic; the supplied Compose migration service does this automatically. Multi-photo support starts at `0004_attachments`. The current head also includes `0005_subscriptions` for account limits and `0006_sync_budgets` for sync database accounting. See [administrator and subscription operations](API-Operations#subscriptions-and-administrator-operations).
 
 ```sh
