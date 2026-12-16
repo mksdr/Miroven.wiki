@@ -105,6 +105,16 @@ uv run python -m app.worker
 
 fork·Dependabot PR의 스냅샷도 `contents: write`로 제출하기 위해 API 워크플로는 `pull_request_target`을 사용합니다. 스냅샷 작업은 GitHub Contents API로 `uv.lock`만 내려받아 UvLock detector에 전달합니다. PR 코드를 checkout하거나 패키지를 설치하거나 PR 스크립트를 실행하지 않습니다. 워크플로 수정 시 이 경계를 유지해야 합니다. 검토 작업은 `contents: read`만 사용하며 PAT나 추가 secret은 필요하지 않습니다. 스냅샷 제출 오류나 빈 검출 결과는 작업 실패로 처리합니다. detector가 실행 중 upstream Component Detection 바이너리를 내려받으므로 네트워크 접근이 필요합니다.
 
+### Trivy 검사
+
+API CI는 개발 의존성을 포함한 `uv.lock`·`package-lock.json`, 비밀정보, Dockerfile 설정을 검사합니다. `verify`는 기존 CI Docker 빌드를 재사용해 OS와 이미지에 설치된 애플리케이션 패키지를 검사합니다. 런타임 Dockerfile은 앱 의존성을 설치하기 전에 사용 가능한 Debian 업데이트를 적용합니다. 안정 태그에서는 정식 태그를 붙이기 전에 실제 배포 이미지의 두 digest를 검사합니다. 고정된 Trivy 바이너리는 SHA-256으로 검증하며 검사 작업에는 릴리스 쓰기 인증정보나 운영 시크릿을 전달하지 않습니다.
+
+모든 CRITICAL과 수정판이 보고된 HIGH 취약점은 검사 실패로 처리합니다. 수정판이 없는 취약점과 예외 처리한 항목도 보고서에 남깁니다. 비밀정보와 Dockerfile 설정 위반은 원문 일부를 포함하지 않고 보고합니다. `.github/trivy-exceptions.json`의 각 예외에는 `id`, `package`, `installed_version`, `scope`, `reason`, `expires_on`(`YYYY-MM-DD`)을 입력합니다. `scope`에는 `filesystem`, `ci-image`, `linux/amd64`, `linux/arm64` 중 하나를 사용합니다. 예외는 만료일 00:00 UTC부터 적용이 종료됩니다. 예외를 검토할 때 대상 의존성과 완화 조치를 함께 확인합니다.
+
+**Daily Trivy scans**는 매일 05:17(Asia/Seoul)에 실행되며 기본 브랜치에서 수동으로도 실행할 수 있습니다. 갱신된 취약점 DB로 기본 브랜치 파일시스템과 최신 공개 안정 릴리스의 두 배포 digest를 검사합니다. 공개 배포본이 아직 없으면 그 사실을 기록하고 파일시스템 검사를 진행합니다. 이전 릴리스를 계속 배포 중이라면 별도로 검사합니다.
+
+저장소에서 업로드를 허용하면 브랜치·PR·일일 검사의 SARIF 결과를 **Security → Code scanning**에서 확인할 수 있습니다. 원문을 제거한 JSON과 SARIF는 각 안정 태그 실행 및 SARIF 쓰기가 제한된 PR에서도 `trivy-report-*` Actions 아티팩트로 14일간 제공됩니다. 파일시스템이나 CI 이미지 검사에 실패하면 브랜치 필수 검사인 `verify`가 실패합니다. GitHub 스케줄은 지연되거나 비활성화될 수 있으며 Trivy 탐지 범위는 지원 스캐너와 upstream 취약점 데이터에 따릅니다. [GitHub 스케줄 동작](https://docs.github.com/en/actions/reference/workflows-and-actions/events-that-trigger-workflows#schedule) · [Trivy 취약점 검사 범위](https://trivy.dev/docs/latest/scanner/vulnerability/)
+
 기본 브랜치에 파일을 병합하고 **Settings → Advanced Security**(또는 **Code security**)에서 dependency graph, Dependabot alerts와 security updates를 활성화합니다. CodeQL은 advanced setup을 사용하며 기존 default setup이 있다면 비활성화합니다. `pull_request_target`은 워크플로가 base 브랜치에 존재한 이후부터 실행됩니다. Security에서 스냅샷·경고와 첫 Actions 결과를 확인합니다. 병합을 차단하려면 첫 실행 후 `main` ruleset에 `Dependency Review`와 CodeQL 분석 검사를 필수로 지정하고, 경고 심각도에 따른 차단은 code scanning merge protection으로 설정합니다. CodeQL 작업 성공만으로 취약점이 없다고 판단할 수는 없습니다. 저장소 설정은 커밋된 파일과 별도로 적용해야 합니다.
 
 ## 커밋 규칙과 자동 릴리스
@@ -113,6 +123,6 @@ fork·Dependabot PR의 스냅샷도 `contents: write`로 제출하기 위해 API
 
 Release Please의 현재 버전 상태와 최초 비교 ref는 `.release-please-manifest.json`·`release-please-config.json`에서 확인합니다. 프로젝트·패키지·lock 메타데이터, FastAPI 버전과 생성 OpenAPI info.version을 함께 갱신하고 기존 `uv sync --locked`와 exporter·타입 검사를 유지합니다. 버전만 바꾸면 요청·응답 스키마는 바뀌지 않습니다. 일반 문장형 커밋은 첫 릴리스 노트에서 수동 검토하고 초기 이력은 저장소 릴리스 안내를 참고합니다.
 
-릴리스 PR 병합 후 저장소 범위 GitHub App 토큰으로 초안 GitHub Release와 안정 태그를 만듭니다. 기존 태그 CI의 **verify**·**compose-smoke** 통과 후 GHCR 이미지를 발행하고 불변 `deployment.json`을 업로드한 다음 초안을 공개합니다. 생성된 릴리스 노트는 보존합니다. 이미 성공한 공개 릴리스 재실행은 기존 산출물을 확인·보존하고 불완전한 공개 릴리스는 덮어쓰지 않고 실패합니다. 업로드 실패는 초안으로 남으며 재실행할 수 있습니다. TrueNAS는 계속 descriptor가 있는 공개 안정 릴리스를 사용합니다.
+릴리스 PR 병합 후 저장소 범위 GitHub App 토큰으로 초안 GitHub Release와 안정 태그를 만듭니다. 태그 CI는 Trivy 파일시스템 검사가 포함된 **verify**와 **compose-smoke** 통과 후 다중 아키텍처 GHCR 후보를 빌드합니다. 공개 패키지의 후보 태그는 검사가 끝나기 전에도 내려받을 수 있습니다. 두 플랫폼 digest가 Trivy를 통과하면 동일 인덱스에 정식 태그를 붙이고 불변 `deployment.json`, CycloneDX SBOM 두 개와 체크섬을 첨부한 뒤 초안을 공개합니다. 릴리스 노트는 보존합니다. 업로드 실패 시 초안으로 남으며 재실행할 수 있습니다. TrueNAS는 계속 공개 안정 릴리스의 기존 descriptor 형식을 사용합니다.
 
 새 **Commit and release policy** 워크플로는 외부 의존성 없는 Python 3.12 제목·버전 검사와 발행 실패 경로 테스트를 실행합니다. App 설정·squash·태그 보호·필수 검사는 GitHub에서 별도로 활성화해야 하고 초기 릴리스 PR 자동 병합은 꺼 둡니다. 소스 파일은 외부 설정과 실제 레지스트리·TrueNAS 동작의 검증 증거가 아닙니다. 활성화·복구는 릴리스 안내를 참고하세요.
